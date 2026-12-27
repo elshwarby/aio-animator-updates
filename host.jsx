@@ -87,7 +87,7 @@ var AIO_SCHEMA = (function () {
         { key: "text", name: "Text",
           params: [
             T("text", "Text", 0, "Your text here", 3), T("font", "Font (PostScript)", 0, ""),
-            I("size", "Font size", 0, 10, 500, 140), KS("color", "Colour", 0, WHITE),
+            I("size", "Font size", 0, 10, 500, 140), K("color", "Colour", 0, WHITE),
             L("align", "Align", 0, ["Left", "Centre", "Right"], 1), L("unit", "Animate by", 0, ["Letter", "Word", "Line"], 0),
             N("fx", "From X", 1, -1000, 1000, 0), N("fy", "From Y", 1, -1000, 1000, 120), N("fs", "From scale %", 1, 0, 500, 100),
             N("fr", "From rotation", 1, -360, 360, 0), N("fo", "From opacity %", 1, 0, 100, 0), N("fb", "From blur", 1, 0, 200, 0),
@@ -135,7 +135,7 @@ var AIO_SCHEMA = (function () {
           params: [
             I("cols", "Columns", 0, 1, 20, 5), I("rows", "Rows", 0, 1, 20, 3), I("cw", "Cell width", 0, 20, 1200, 340), I("ch", "Cell height", 0, 20, 1200, 320),
             I("rad", "Corner radius", 0, 0, 300, 24), N("gap", "Gap", 0, -100, 300, 24),
-            KS("c1", "Colour 1", 0, RED), KS("c2", "Colour 2", 0, BONE), KS("c3", "Colour 3", 0, COAL),
+            K("c1", "Colour 1", 0, RED), K("c2", "Colour 2", 0, BONE), K("c3", "Colour 3", 0, COAL),
             N("fx", "From X", 1, -2000, 2000, 0), N("fy", "From Y", 1, -2000, 2000, 0), N("fs", "From scale %", 1, 0, 400, 0),
             N("fr", "From rotation", 1, -360, 360, 0), N("ff", "From 3D flip", 1, -360, 360, 0), N("fo", "From opacity %", 1, 0, 100, 0),
             N("sx", "Scroll X speed", 1, -1000, 1000, 0), N("sy", "Scroll Y speed", 1, -1000, 1000, 0), B("alt", "Alternate scroll rows", 1, false),
@@ -170,7 +170,7 @@ var AIO_SCHEMA = (function () {
         { key: "carousel", name: "Carousel", pics: true,
           params: [
             L("layout", "Layout", 0, ["3D ring", "Row", "Column", "Cover flow", "Card stack", "Fan", "Marquee rows", "Marquee columns", "Free (you place them)", "Along a path"], 9), I("count", "Cards", 0, 2, 40, 6), I("cw", "Card width", 0, 40, 1600, 480), I("ch", "Card height", 0, 40, 1600, 640),
-            I("rad", "Corner radius", 0, 0, 300, 36), KS("c1", "Colour 1", 0, RED), KS("c2", "Colour 2", 0, BONE), KS("c3", "Colour 3", 0, COAL),
+            I("rad", "Corner radius", 0, 0, 300, 36), K("c1", "Colour 1", 0, RED), K("c2", "Colour 2", 0, BONE), K("c3", "Colour 3", 0, COAL),
             I("rows", "Rows / columns", 0, 1, 5, 3),
             N("gap", "Gap", 1, -800, 800, 40), N("speed", "Speed (cards/s)", 1, -5, 5, 0.8), B("hold", "Stop on each card", 1, true), N("move", "Move part %", 1, 5, 100, 45),
             N("cs", "Centre scale %", 1, 10, 300, 100), N("ss", "Side scale %", 1, 10, 300, 92), N("so", "Side opacity %", 1, 0, 100, 100),
@@ -201,7 +201,7 @@ var AIO_SCHEMA = (function () {
           params: [
             { id: "full", label: "Fill whole frame", sec: 0, type: "bool", def: true, live: false }, I("w", "Box width", 0, 40, 4000, 900), I("h", "Box height", 0, 40, 4000, 900), I("rad", "Corner radius", 0, 0, 400, 0),
             I("blocks", "Pixels across", 0, 2, 200, 28), I("ncol", "Colour layers", 0, 0, 3, 2),
-            KS("c1", "Colour 1", 0, RED), KS("c2", "Colour 2", 0, WINE), KS("c3", "Colour 3", 0, COAL), KS("fill", "Box (no picture)", 0, [0.94, 0.92, 0.88]),
+            K("c1", "Colour 1", 0, RED), K("c2", "Colour 2", 0, WINE), K("c3", "Colour 3", 0, COAL), K("fill", "Box (no picture)", 0, [0.94, 0.92, 0.88]),
             L("pattern", "Pattern", 1, ["Random", "Left to right", "Right to left", "Top to bottom", "Bottom to top", "Centre out", "Edges in", "Diagonal"], 0),
             I("mix", "Randomness %", 1, 0, 100, 35), N("soft", "Pixel fade", 1, 0, 100, 0),
             { id: "gon", label: "Glow the colours", sec: 0, type: "bool", def: false, live: false }, N("glow", "Glow strength", 1, 0, 100, 60), N("gr", "Glow size", 1, 0, 300, 50),
@@ -278,7 +278,7 @@ var AIO_SCHEMA = (function () {
 
         { key: "echo", name: "Echo text",
           params: [
-            T("text", "Text", 0, "No Limits", 2), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 600, 220), KS("color", "Front colour", 0, [0.2, 0.2, 0.22]), KS("trail", "Trail colour", 0, [0.58, 0.58, 0.6]),
+            T("text", "Text", 0, "No Limits", 2), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 600, 220), K("color", "Front colour", 0, [0.2, 0.2, 0.22]), K("trail", "Trail colour", 0, [0.58, 0.58, 0.6]),
             L("align", "Align", 0, ["Left", "Centre", "Right"], 1),
             I("copies", "Copies", 1, 1, 16, 6), N("dx", "Step X", 1, -300, 300, 14), N("dy", "Step Y", 1, -300, 300, 62), N("fade", "Fade per copy %", 1, 0, 20, 0), N("tr", "Turn per copy", 1, -20, 20, 0)
           ].concat(timing(0.45, 0.7, 1, 0)),
@@ -292,7 +292,7 @@ var AIO_SCHEMA = (function () {
 
         { key: "marker", name: "Highlight",
           params: [
-            T("text", "Text", 0, "Highlight this", 2), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 400, 110), KS("color", "Text colour", 0, [0.08, 0.08, 0.1]),
+            T("text", "Text", 0, "Highlight this", 2), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 400, 110), K("color", "Text colour", 0, [0.08, 0.08, 0.1]),
             L("style", "Style", 0, ["Marker", "Selection box", "Underline", "Strike through"], 0), K("mc", "Marker colour", 0, [1, 0.62, 0.05]),
             I("padx", "Space sideways", 0, 0, 100, 14), I("pady", "Space up and down", 0, 0, 100, 4), N("skew", "Slant", 1, -30, 30, 0), B("textin", "Text fades in", 1, false),
             N("dur", "Swipe time (s)", 2, 0.05, 3, 0.45), N("delay", "Start after (s)", 2, 0, 5, 0.25), L("ease", "Easing", 2, EASES, 1)
@@ -309,9 +309,9 @@ var AIO_SCHEMA = (function () {
           params: [
             T("from", "Start number", 0, "0"), T("to", "End number", 0, "500000000"), T("pre", "Before the number", 0, ""), T("suf", "After the number", 0, ""),
             I("dec", "Decimals", 0, 0, 3, 0), { id: "commas", label: "Commas (1,000)", sec: 0, type: "bool", def: true, live: false },
-            T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 900, 360), KS("color", "Colour", 0, WHITE),
+            T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 900, 360), K("color", "Colour", 0, WHITE),
             L("mode", "Moves", 1, ["Count in place", "Slide across the frame"], 1), N("slide", "Slide distance", 1, 0, 4000, 900),
-            T("label", "Small label (optional)", 1, "in about 2 years"), I("lsize", "Label size", 1, 10, 200, 64), KS("lc", "Label box colour", 1, BONE), KS("ltc", "Label text colour", 1, DARK),
+            T("label", "Small label (optional)", 1, "in about 2 years"), I("lsize", "Label size", 1, 10, 200, 64), K("lc", "Label box colour", 1, BONE), K("ltc", "Label text colour", 1, DARK),
             N("dur", "Count time (s)", 2, 0.05, 10, 1.6), N("delay", "Start after (s)", 2, 0, 5, 0), L("ease", "Easing", 2, EASES, 1)
           ],
           presets: [
@@ -324,7 +324,7 @@ var AIO_SCHEMA = (function () {
 
         { key: "glow", name: "Glow card",
           params: [
-            T("text", "Text", 0, "CEO", 2), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 600, 170), KS("color", "Text colour", 0, WHITE),
+            T("text", "Text", 0, "CEO", 2), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 600, 170), K("color", "Text colour", 0, WHITE),
             I("bw", "Box width", 0, 40, 3000, 720), I("bh", "Box height", 0, 40, 3000, 420), I("rad", "Corner radius", 0, 0, 300, 14), K("fill", "Box colour", 0, [0.07, 0.07, 0.09]),
             I("border", "Border width", 0, 0, 80, 16), K("bc", "Border colour", 0, WHITE),
             N("glow", "Glow strength", 1, 0, 400, 120), N("gr", "Glow size", 1, 0, 300, 90), N("flash", "Flash %", 1, 0, 100, 100),
@@ -341,7 +341,7 @@ var AIO_SCHEMA = (function () {
 
         { key: "boxrev", name: "Glow box",
           params: [
-            T("text", "Text", 0, "Logical Thinking", 3), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 500, 120), KS("color", "Text colour", 0, [0.08, 0.08, 0.1]),
+            T("text", "Text", 0, "Logical Thinking", 3), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 500, 120), K("color", "Text colour", 0, [0.08, 0.08, 0.1]),
             K("bc", "Box colour", 0, [0.03, 0.03, 0.04]), I("padx", "Box space sideways", 0, 0, 120, 14), I("pady", "Box space up and down", 0, 0, 120, 6), I("gap", "Space between words", 0, 0, 300, 34),
             L("style", "Box leaves", 1, ["Cut away", "Wipe off to the right", "Shrink to nothing"], 1), N("glow", "Box glow", 1, 0, 300, 0),
             N("boxt", "Box time (s)", 2, 0.03, 1, 0.14), N("stagger", "Between words (s)", 2, 0.05, 3, 0.35), N("delay", "Start after (s)", 2, 0, 10, 0)
@@ -637,6 +637,14 @@ var AIO_SCHEMA = (function () {
     }
 
     // A card is a small comp holding one picture (cropped to fill) or one colour, with rounded corners.
+    // Live colour for layers whose colour is part of their pixels (text, plain colour cards): a Fill effect read from the controller
+    function tintFx(ctx, layer, pid) {
+        var e = effect(layer, "ADBE Fill", "Colour"), pr = null, i;
+        for (i = 1; i <= (e.numProperties || 0); i++) { if (e.property(i).name === "Color") { pr = e.property(i); } }
+        if (!pr) { pr = e.property("ADBE Fill-0003"); }
+        setExp(pr, ctx.head + ctx.x(pid) + ";");
+        return e;
+    }
     function card(ctx, src, color, w, h, rad, stripes) {
         w = Math.max(4, Math.round(w)); h = Math.max(4, Math.round(h));
         var key = [src ? src.id : color.join(","), w, h, rad, stripes ? stripes.join(",") : ""].join("|");
@@ -664,7 +672,7 @@ var AIO_SCHEMA = (function () {
     }
     function cardFor(ctx, i, w, h, rad) {
         if (ctx.srcs.length) { return card(ctx, ctx.srcs[i % ctx.srcs.length], null, w, h, rad); }
-        return card(ctx, null, [ctx.v.c1, ctx.v.c2, ctx.v.c3][i % 3], w, h, rad);
+        return card(ctx, null, [1, 1, 1], w, h, rad);
     }
 
     function addText(ctx, str, o) {
@@ -678,6 +686,7 @@ var AIO_SCHEMA = (function () {
         if (o.leading) { try { d.autoLeading = false; } catch (e2) {} try { d.leading = o.leading; } catch (e3) {} }
         if (o.font) { try { d.font = o.font; } catch (e4) { warnings.push("Font not found: " + o.font); } }
         sp.setValue(d);
+        if (o.live) { tintFx(ctx, l, o.live); }
         return l;
     }
 
@@ -686,7 +695,7 @@ var AIO_SCHEMA = (function () {
         var v = ctx.v, x = ctx.x, str = String(v.text).replace(/\r\n|\n/g, "\r");
         if (!str) { throw say("Type some text first."); }
         // Blank font: keep whatever font was chosen on the old layer in the Character panel
-        var l = addText(ctx, str, { size: v.size, color: v.color, align: v.align, font: v.font, doc: v.font ? null : ctx.oldDoc });
+        var l = addText(ctx, str, { size: v.size, color: v.color, live: "color", align: v.align, font: v.font, doc: v.font ? null : ctx.oldDoc });
         var r = l.sourceRectAtTime(0, false);
         ctx.add(l, "Text");
         tf(l, "Anchor Point").setValue([r.left + r.width / 2, r.top + r.height / 2, 0]);
@@ -811,7 +820,7 @@ var AIO_SCHEMA = (function () {
         var v = ctx.v, x = ctx.x, ord = orderList(v.order, v.cols, v.rows);
         for (var r = 0; r < v.rows; r++) {
             for (var c = 0; c < v.cols; c++) {
-                var i = r * v.cols + c, l = ctx.comp.layers.add(cardFor(ctx, i, v.cw, v.ch, v.rad));
+                var i = r * v.cols + c, l = ctx.comp.layers.add(cardFor(ctx, i, v.cw, v.ch, v.rad)); if (!ctx.srcs.length) { tintFx(ctx, l, "c" + (i % 3 + 1)); }
                 l.threeDLayer = true;
                 ctx.add(l, "Cell " + (i + 1));
                 var p = ctx.head + progress(ctx, n4(ord[i]));
@@ -898,7 +907,7 @@ var AIO_SCHEMA = (function () {
         var v = ctx.v, x = ctx.x, n = Math.min(v.count, 16), pl = AIO_SCHEMA.placeParse(v.place, n, v.cw, v.ch), ord = orderList(v.order, n, 1);
         var o = [[0, 0, 0, 0], [0, 500, 100, 0], [0, -900, 100, 0], [0, 0, 0, -180], [-1500, 0, 100, 0], [1500, 0, 100, 0]][v.enter];
         for (var i = 0; i < n; i++) {
-            var c = pl[i], l = ctx.comp.layers.add(cardFor(ctx, i, v.cw, v.ch, v.rad));
+            var c = pl[i], l = ctx.comp.layers.add(cardFor(ctx, i, v.cw, v.ch, v.rad)); if (!ctx.srcs.length) { tintFx(ctx, l, "c" + (i % 3 + 1)); }
             l.threeDLayer = true;
             ctx.add(l, "Card " + (i + 1), piv);
             var h = ctx.head + easeFn(v.ease, ctx) + "var D=Math.max(" + x("dur") + ",0.001),S=" + x("stagger") + ";\nvar P=E((t-" + n4(ord[i]) + "*S-" + n4(c[5]) + ")/D);\n" +
@@ -920,7 +929,7 @@ var AIO_SCHEMA = (function () {
         }
         for (k = pts.length + 1; k <= 12; k++) { e = ctlEffect(ctx.ctrl, "Path point " + k); if (e) { e.remove(); } }
         for (var i = 0; i < n; i++) {
-            var l = ctx.comp.layers.add(cardFor(ctx, i, v.cw, v.ch, v.rad));
+            var l = ctx.comp.layers.add(cardFor(ctx, i, v.cw, v.ch, v.rad)); if (!ctx.srcs.length) { tintFx(ctx, l, "c" + (i % 3 + 1)); }
             l.threeDLayer = true;
             ctx.add(l, "Card " + (i + 1), piv);
             var h = ctx.head + progress(ctx, n4(ord[i])) +
@@ -948,7 +957,7 @@ var AIO_SCHEMA = (function () {
         if (lay === 8) { buildFree(ctx, piv); return; }
         if (lay === 9) { buildPath(ctx, piv); return; }
         for (var i = 0; i < total; i++) {
-            var l = ctx.comp.layers.add(cardFor(ctx, i, v.cw, v.ch, v.rad)), r = Math.floor(i / per), k = i % per;
+            var l = ctx.comp.layers.add(cardFor(ctx, i, v.cw, v.ch, v.rad)), r = Math.floor(i / per), k = i % per; if (!ctx.srcs.length) { tintFx(ctx, l, "c" + (i % 3 + 1)); }
             l.threeDLayer = true;
             ctx.add(l, "Card " + (i + 1), piv);
             var pr = ctx.head + progress(ctx, n4(ord[i])), h, blur = null;
@@ -1046,7 +1055,8 @@ var AIO_SCHEMA = (function () {
         for (u = units - 1; u >= 0; u--) {
             for (j = v.ncol; j >= 0; j--) {
                 var isPic = j === v.ncol, src = isPic ? ctx.srcs[u] : null;
-                var l = comp.layers.add(card(ctx, src || null, isPic ? v.fill : cols[j], w, h, v.rad));
+                var l = comp.layers.add(card(ctx, src || null, src ? null : [1, 1, 1], w, h, v.rad));
+                if (!src) { tintFx(ctx, l, isPic ? "fill" : "c" + (j + 1)); }
                 ctx.add(l, isPic ? "Reveal " + (u + 1) : "Colour " + (j + 1) + " / " + (u + 1));
                 made.push({ l: l, u: u, j: j });
             }
@@ -1258,7 +1268,7 @@ var AIO_SCHEMA = (function () {
         var v = ctx.v, x = ctx.x, str = String(v.text).replace(/\r\n|\n/g, "\r"), n = v.copies, i;
         if (!str) { throw say("Type some text first."); }
         for (i = 0; i < n; i++) {
-            var l = addText(ctx, str, { size: v.size, color: i === 0 ? v.color : v.trail, align: v.align, font: v.font, doc: v.font ? null : ctx.oldDoc }), rc = l.sourceRectAtTime(0, false);
+            var l = addText(ctx, str, { size: v.size, color: i === 0 ? v.color : v.trail, live: i === 0 ? "color" : "trail", align: v.align, font: v.font, doc: v.font ? null : ctx.oldDoc }), rc = l.sourceRectAtTime(0, false);
             ctx.add(l, i === 0 ? "Echo front" : "Echo " + i);
             tf(l, "Anchor Point").setValue([rc.left + rc.width / 2, rc.top + rc.height / 2, 0]);
             var p = ctx.head + progress(ctx, n4(n > 1 ? i / (n - 1) : 0));
@@ -1272,7 +1282,7 @@ var AIO_SCHEMA = (function () {
     function buildMarker(ctx) {
         var v = ctx.v, x = ctx.x, str = String(v.text).replace(/\r\n|\n/g, "\r");
         if (!str) { throw say("Type some text first."); }
-        var l = addText(ctx, str, { size: v.size, color: v.color, align: 1, font: v.font, doc: v.font ? null : ctx.oldDoc }), rc = l.sourceRectAtTime(0, false);
+        var l = addText(ctx, str, { size: v.size, color: v.color, live: "color", align: 1, font: v.font, doc: v.font ? null : ctx.oldDoc }), rc = l.sourceRectAtTime(0, false);
         ctx.add(l, "Text");
         tf(l, "Anchor Point").setValue([rc.left + rc.width / 2, rc.top + rc.height / 2, 0]);
         var ease = easeFn(v.ease, ctx), swipe = ctx.head + ease + "var P=E((t-" + x("delay") + ")/Math.max(" + x("dur") + ",0.001));\n";
@@ -1301,7 +1311,7 @@ var AIO_SCHEMA = (function () {
         var tail = v.mode === 1 ? "[(" + x("slide") + ")*(0.5-P),0];" : "[0,0];";
         var lab = String(v.label).replace(/\s+$/, ""), rl = null, ll = null, bl = null;
         if (lab) {
-            ll = addText(ctx, lab, { size: v.lsize, color: v.ltc, align: 1, font: v.font, doc: null });
+            ll = addText(ctx, lab, { size: v.lsize, color: v.ltc, live: "ltc", align: 1, font: v.font, doc: null });
             rl = ll.sourceRectAtTime(0, false);
             ctx.add(ll, "Label");
             tf(ll, "Anchor Point").setValue([rl.left + rl.width / 2, rl.top + rl.height / 2, 0]);
@@ -1309,7 +1319,7 @@ var AIO_SCHEMA = (function () {
             ctx.add(bl, "Label box");
             var pad = Math.round(v.lsize * 0.25), g = bl.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group").property("ADBE Vectors Group");
             g.addProperty("ADBE Vector Shape - Rect").property("ADBE Vector Rect Size").setValue([rl.width + pad * 2, rl.height + pad]);
-            g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue([v.lc[0], v.lc[1], v.lc[2], 1]);
+            setExp(g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color"), ctx.head + x("lc") + ";");
             var fade = ctx.head + "100*Math.min(1,Math.max(0,(t-" + x("delay") + ")/0.25));";
             setExp(tf(ll, "Opacity"), fade); setExp(tf(bl, "Opacity"), fade);
         }
@@ -1330,7 +1340,7 @@ var AIO_SCHEMA = (function () {
         if (!/\S/.test(str)) { throw say("Type some text first."); }
         var P = ctx.head + easeFn(v.ease, ctx) + "var D=Math.max(" + x("dur") + ",0.001),P=E((t-" + x("delay") + ")/D);\n" +
             "if(" + x("out") + ">0.5){var q=(time-(C.outPoint-D))/D; if(q>0){P=E(1-q);}}\n";
-        var tx = addText(ctx, str, { size: v.size, color: v.color, align: 1, font: v.font, doc: v.font ? null : ctx.oldDoc }), rc = tx.sourceRectAtTime(0, false);
+        var tx = addText(ctx, str, { size: v.size, color: v.color, live: "color", align: 1, font: v.font, doc: v.font ? null : ctx.oldDoc }), rc = tx.sourceRectAtTime(0, false);
         ctx.add(tx, "Text");
         tf(tx, "Anchor Point").setValue([rc.left + rc.width / 2, rc.top + rc.height / 2, 0]);
         var fl = ctx.comp.layers.addShape(); ctx.add(fl, "Flash");
@@ -1368,7 +1378,7 @@ var AIO_SCHEMA = (function () {
         if (!words.length) { throw say("Type some text first."); }
         var firstDoc = null, lh = v.size * 1.25;
         for (i = 0; i < words.length; i++) {
-            var w = words[i], l = addText(ctx, w.s, { size: v.size, color: v.color, align: 1, font: v.font, doc: v.font ? null : (i === 0 ? ctx.oldDoc : firstDoc) }), rc = l.sourceRectAtTime(0, false);
+            var w = words[i], l = addText(ctx, w.s, { size: v.size, color: v.color, live: "color", align: 1, font: v.font, doc: v.font ? null : (i === 0 ? ctx.oldDoc : firstDoc) }), rc = l.sourceRectAtTime(0, false);
             if (i === 0 && !v.font) { firstDoc = l.property("ADBE Text Properties").property("ADBE Text Document").value; }
             w.l = l; w.w = rc.width; w.h = rc.height;
             ctx.add(l, "Word " + (i + 1));
