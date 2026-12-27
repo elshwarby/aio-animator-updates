@@ -6,6 +6,7 @@
         folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
         pen: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
         typer: '<path d="M4 7h9M4 12h6M4 17h9M16 5v14"/>',
+        design: '<circle cx="12" cy="12" r="8"/><circle cx="8.500" cy="10" r="1"/><circle cx="12" cy="7.500" r="1"/><circle cx="15.500" cy="10" r="1"/><path d="M12 20c-2 0-2-2-1-3s1-2-1-2"/>',
         update: '<path d="M12 4v10M8 10l4 4 4-4M5 19h14"/>',
         text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
         match: '<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 17M8 15.5 20 7"/>', carousel: '<rect x="8" y="5" width="8" height="14" rx="1.5"/><path d="M4.5 8v8M19.500 8v8"/>',
@@ -96,9 +97,9 @@
     // ------------------------------------------------------------ the one page: icons | list | preview + settings
     var saved = {};
     function choose(key) {
-        if (S.key && S.key !== "tools") { saved[S.key] = { vals: S.vals, preset: S.preset }; }
+        if (S.key && S.key !== "tools" && S.key !== "design") { saved[S.key] = { vals: S.vals, preset: S.preset }; }
         S.key = key; S.rig = null; S.focus = null; waiting = []; wantPics = false;
-        if (key === "tools") { S.preset = 0; S.vals = null; }
+        if (key === "tools" || key === "design") { S.preset = 0; S.vals = null; }
         else { var k = saved[key]; S.preset = k ? k.preset : 0; S.vals = k ? k.vals : presetVals(modOf(key), 0); }
         render();
     }
@@ -111,7 +112,7 @@
     // ------------------------------------------------------------ your own order and names (kept on this computer)
     function lsGet(k, d) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch (e) { return d; } }
     function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-    function nm(k) { var n = lsGet("aio_names", {})[k]; return n || (k === "tools" ? "Tools" : UI[k].name); }
+    function nm(k) { var n = lsGet("aio_names", {})[k]; return n || (k === "tools" ? "Tools" : k === "design" ? "Design" : UI[k].name); }
     function pn(k, i, orig) { var n = lsGet("aio_names", {})[k + "|" + i]; return n || orig; }
     function setName(key, val) { var o = lsGet("aio_names", {}); if (val) { o[key] = val; } else { delete o[key]; } lsSet("aio_names", o); }
     function railKeys() {
@@ -124,6 +125,101 @@
         inp.onkeydown = function (e) { if (e.key === "Enter") { save(inp.value); } };
         popup([el("h2", "", title), inp, el("div", "btns", [el("button", "btn", "Save", function () { save(inp.value); }), el("button", "btn", "Original name", function () { save(""); })])]);
         layer.querySelector(".btns").style.marginTop = "10px"; inp.focus(); inp.select();
+    }
+
+
+    // ------------------------------------------------------------ your own layout: hidden tools, tools inside tools, icons, saved styles
+    function NEST() { return lsGet("aio_nest", {}); }
+    function iconOf(k) { var i = lsGet("aio_icons", {})[k]; return i && ICON[i] ? i : k; }
+    function hiddenTools() { return lsGet("aio_hidden_tools", {}); }
+    var BASEN = {};
+    Object.keys(UI).forEach(function (k) { BASEN[k] = modOf(k).presets.length; });
+    (function () { var c = lsGet("aio_custom", {}); Object.keys(c).forEach(function (k) { if (UI[k]) { c[k].forEach(function (s) { modOf(k).presets.push([s.name, s.vals]); }); } }); })();
+    function saveStyle(name) {
+        var m = modOf(S.key), v = copy(S.vals); ["text", "cues", "pic", "pics"].forEach(function (k) { delete v[k]; });
+        var c = lsGet("aio_custom", {}); (c[S.key] = c[S.key] || []).push({ name: name, vals: v }); lsSet("aio_custom", c);
+        m.presets.push([name, v]); S.preset = m.presets.length - 1; render(); toast("Saved as a style: " + name);
+    }
+    function dropStyle(k, i) {
+        var c = lsGet("aio_custom", {}), j = i - BASEN[k]; if (c[k] && c[k][j]) { c[k][j].del = true; lsSet("aio_custom", c); }
+        var h = lsGet("aio_hide", {}); h[k + "|" + i] = 1; lsSet("aio_hide", h);
+    }
+    var DEF_C = { acc1: "#ff5a1f", acc2: "#f5122d", bg: "#141415", side: "#101011", field: "#1f1f21", text: "#f4f4f5", dim: "#a3a3a8" };
+    function design() { return lsGet("aio_design", {}); }
+    function shade(h, f) { var c = unhex(h) || [0.5, 0.5, 0.5]; return hex(c.map(function (x) { return x * f; })); }
+    function lift(h, f) { var c = unhex(h) || [0.5, 0.5, 0.5]; return hex(c.map(function (x) { return x + (1 - x) * f; })); }
+    function applyDesign() {
+        var d = design(), c = Object.assign({}, DEF_C, d.c || {}), r = document.documentElement.style;
+        r.setProperty("--bg", c.bg); r.setProperty("--side", c.side); r.setProperty("--field", c.field); r.setProperty("--hover", lift(c.field, 0.08)); r.setProperty("--line", lift(c.bg, 0.1));
+        r.setProperty("--text", c.text); r.setProperty("--dim", c.dim); r.setProperty("--red", c.acc2);
+        r.setProperty("--grad", "linear-gradient(120deg," + c.acc1 + " 0%," + c.acc2 + " 55%," + shade(c.acc2, 0.5) + " 100%)");
+        r.setProperty("--gradx", "linear-gradient(90deg," + shade(c.acc2, 0.55) + "," + c.acc2 + " 55%," + c.acc1 + ")");
+        var f = d.font ? '"' + d.font + '",system-ui,sans-serif' : ""; document.body.style.fontFamily = f; document.documentElement.style.fontFamily = f;
+        document.body.style.zoom = d.zoom && d.zoom !== 100 ? d.zoom / 100 : "";
+        var st = document.getElementById("aio-design-css"); if (!st) { st = document.createElement("style"); st.id = "aio-design-css"; document.head.appendChild(st); }
+        st.textContent = d.rad !== undefined && d.rad !== "" ? "button,.btn,input[type=text],input[type=number],textarea,select,.box,.stage,.items canvas,.folder,.found{border-radius:" + d.rad + "px!important}" : "";
+    }
+
+    // ------------------------------------------------------------ Design: change anything about the panel
+    function designPage() {
+        var d = design(); d.c = d.c || {};
+        function save() { lsSet("aio_design", d); applyDesign(); }
+        function sec(t, kids) { return el("section", "dz", [el("h2", "", t)].concat(kids)); }
+        function num(label, min, max, val, def, fn, unit) {
+            var inp = el("input"); inp.type = "range"; inp.min = min; inp.max = max; inp.value = val; var out = el("b", "", String(val) + unit);
+            inp.oninput = function () { out.textContent = inp.value + unit; fn(Number(inp.value)); };
+            return el("div", "dzrow", [el("label", "", label), inp, out]);
+        }
+        var swatches = [["acc1", "Accent start"], ["acc2", "Accent end"], ["bg", "Background"], ["side", "Side bar"], ["field", "Fields"], ["text", "Text"], ["dim", "Soft text"]];
+        var cols = sec("Colours", [el("div", "dzsw", swatches.map(function (q) {
+            var cur = d.c[q[0]] || DEF_C[q[0]], b = el("button", "swb", [el("i"), q[1]], function () { colour(unhex(d.c[q[0]] || DEF_C[q[0]]) || [1, 1, 1], function (c) { d.c[q[0]] = hex(c); save(); render(); }); });
+            b.firstChild.style.background = cur; return b;
+        }))]);
+        var fonts = ["", "Segoe UI", "Arial", "Verdana", "Trebuchet MS", "Georgia", "Tahoma", "Calibri", "Consolas", "Courier New"];
+        var fsel = el("select"); fonts.forEach(function (f) { var o = el("option", "", f || "Default"); o.value = f; if ((d.font || "") === f) { o.selected = true; } fsel.appendChild(o); });
+        var fcus = el("input"); fcus.type = "text"; fcus.placeholder = "or type any font name"; fcus.value = fonts.indexOf(d.font || "") < 0 ? d.font : "";
+        fsel.onchange = function () { d.font = fsel.value; fcus.value = ""; save(); };
+        fcus.onchange = function () { d.font = fcus.value.replace(/^\s+|\s+$/g, ""); save(); render(); };
+        var look = sec("Text and shape", [el("div", "dzrow", [el("label", "", "Font"), fsel, fcus]),
+            num("Panel size", 70, 160, d.zoom || 100, 100, function (v) { d.zoom = v; save(); }, "%"),
+            num("Roundness", 0, 24, d.rad === undefined || d.rad === "" ? 6 : d.rad, 6, function (v) { d.rad = v; save(); }, " px")]);
+
+        // tools: name, icon, shown, inside another tool, order
+        var all = railKeys(), nest = NEST(), hid = hiddenTools(), icons = Object.keys(ICON).filter(function (k) { return ["update", "folder", "pen", "design"].indexOf(k) < 0; });
+        var hasKids = {}; Object.keys(nest).forEach(function (c) { hasKids[nest[c]] = true; });
+        var trows = all.map(function (k, idx) {
+            var name = el("input"); name.type = "text"; name.value = nm(k); name.onchange = function () { setName(k, name.value.replace(/^\s+|\s+$/g, "").slice(0, 40)); render(); };
+            var ic = el("select"); icons.forEach(function (n) { var o = el("option", "", n); o.value = n; if (iconOf(k) === n) { o.selected = true; } ic.appendChild(o); });
+            ic.onchange = function () { var o = lsGet("aio_icons", {}); o[k] = ic.value; lsSet("aio_icons", o); render(); };
+            var inside = el("select"), o0 = el("option", "", "Top level"); o0.value = ""; inside.appendChild(o0);
+            all.forEach(function (q) { if (q !== k && !nest[q] && !hasKids[k]) { var o = el("option", "", "Inside " + nm(q)); o.value = q; if (nest[k] === q) { o.selected = true; } inside.appendChild(o); } });
+            inside.onchange = function () { var n = NEST(); if (inside.value) { n[k] = inside.value; } else { delete n[k]; } lsSet("aio_nest", n); render(); };
+            var show = el("input"); show.type = "checkbox"; show.checked = !hid[k]; show.title = "Show in the side bar";
+            show.onchange = function () { var h = hiddenTools(); if (show.checked) { delete h[k]; } else { h[k] = 1; } lsSet("aio_hidden_tools", h); render(); };
+            function move(dir) { var a = railKeys(), j = a.indexOf(k), t = j + dir; if (t < 0 || t >= a.length) { return; } a.splice(j, 1); a.splice(t, 0, k); lsSet("aio_order", a); render(); }
+            return el("div", "dzt", [show, name, ic, inside, el("button", "btn", "Up", function () { move(-1); }), el("button", "btn", "Down", function () { move(1); })]);
+        });
+        var toolsSec = sec("Tools", [el("p", "hint", "Rename, change the icon, hide, put a tool inside another one, or move it up and down.")].concat(trows));
+
+        // styles of one tool
+        var cur = S.dz && UI[S.dz] ? S.dz : all[0], ssel = el("select");
+        all.forEach(function (k) { var o = el("option", "", nm(k)); o.value = k; if (k === cur) { o.selected = true; } ssel.appendChild(o); });
+        ssel.onchange = function () { S.dz = ssel.value; render(); };
+        var hide = lsGet("aio_hide", {}), cm = modOf(cur);
+        var srows = cm.presets.map(function (p, i) {
+            if (hide[cur + "|" + i] && i >= BASEN[cur]) { return null; }
+            var name = el("input"); name.type = "text"; name.value = pn(cur, i, p[0]); name.onchange = function () { setName(cur + "|" + i, name.value.replace(/^\s+|\s+$/g, "").slice(0, 40)); render(); };
+            var show = el("input"); show.type = "checkbox"; show.checked = !hide[cur + "|" + i]; show.title = "Show in the list";
+            show.onchange = function () { var h = lsGet("aio_hide", {}); if (show.checked) { delete h[cur + "|" + i]; } else { h[cur + "|" + i] = 1; } lsSet("aio_hide", h); render(); };
+            return el("div", "dzt", [show, name, i >= BASEN[cur] ? el("button", "btn", "Delete", function () { dropStyle(cur, i); render(); }) : el("span", "hint", "built in")]);
+        });
+        var stylesSec = sec("Styles", [el("div", "dzrow", [el("label", "", "Tool"), ssel]), el("p", "hint", "Untick to hide a style. Styles you saved can be deleted. To make a new one, set up any tool and press Save as style.")].concat(srows));
+
+        var reset = el("button", "btn", "Reset the whole design", function () {
+            ["aio_design", "aio_order", "aio_names", "aio_icons", "aio_nest", "aio_hidden_tools", "aio_hide", "aio_fxfolder"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+            applyDesign(); render(); toast("Everything is back to the original look.");
+        });
+        return el("main", "design", [el("h1", "", "Design"), el("p", "hint", "Everything here changes only this panel and is kept on this computer."), cols, look, toolsSec, stylesSec, reset]);
     }
 
     // ------------------------------------------------------------ check for updates
@@ -147,10 +243,11 @@
     var big;
     function render() {
         app.textContent = "";
-        app.appendChild(el("nav", "rail", railKeys().concat("tools").map(function (k) {
-            var b = el("button", S.key === k ? "on" : "", [icon(k), el("span", "", nm(k))], function () { if (S.noClick) { return; } if (S.key !== k) { choose(k); } });
-            b.setAttribute("aria-pressed", S.key === k); b.setAttribute("title", k === "tools" ? "" : "Drag to move. Double-click to rename.");
-            if (k !== "tools") {
+        var act = NEST()[S.key] || S.key, hid0 = hiddenTools(), nest0 = NEST();
+        app.appendChild(el("nav", "rail", railKeys().filter(function (k) { return !hid0[k] && !(nest0[k] && UI[nest0[k]]); }).concat("tools", "design").map(function (k) {
+            var b = el("button", act === k ? "on" : "", [icon(iconOf(k)), el("span", "", nm(k))], function () { if (S.noClick) { return; } if (S.key !== k) { choose(k); } });
+            b.setAttribute("aria-pressed", act === k); b.setAttribute("title", k === "tools" || k === "design" ? "" : "Drag to move. Double-click to rename.");
+            if (k !== "tools" && k !== "design") {
                 // moved with the mouse itself: the browser's own drag and drop is not reliable inside After Effects
                 b.setAttribute("data-k", k);
                 b.onpointerdown = function (e) {
@@ -178,43 +275,48 @@
             }
             return b;
         }).concat(el("button", "", [icon("update"), el("span", "", "Updates")], updates))));
+        if (S.key === "design") { app.appendChild(designPage()); return; }
         var tools = S.key === "tools", m = tools ? null : modOf(S.key), rows = tools ? TOOLS : m.presets;
-        var list = el("div", "items", rows.map(function (p, i) {
-            var v = tools ? { i: i } : presetVals(m, i);
-            if (S.key === "text") { v.text = p[0] === "Words slide" ? "One two" : "Abcde"; v.size = 420; }
-            if (S.key === "typer") { v.text = "Abcd"; v.size = 420; }
-            if (S.key === "fxtext") { v.text = /^(Words|Colour|Text)/.test(p[0]) ? "One two" : "Abcde"; v.size = 420; }
-            if (S.key === "echo") { v.text = "No\nLimits"; v.size = 330; }
-            if (S.key === "glow") { v.size = 260; v.bw = 900; v.bh = 560; }
-            if (S.key === "boxrev") { v.text = "Word"; v.size = 330; }
-            if (S.key === "marker") { v.text = "Mark"; v.size = 380; }
-            if (S.key === "ticker") { v.size = Math.min(v.size, 340); if (v.mode === 1) { v.slide = 0; } v.label = ""; }
-            if (S.key === "captions") { v.cues = [[0, 1.5, "Say it loud"]]; v.max = Math.min(3, v.max); v.size = v.max === 1 ? 460 : 290; v.sw *= 2.2; v.y = 50; v.width = 100; v.rad = 40; }
-            var zoom = S.key === "three" ? 1.7 : S.key === "carousel" ? (v.layout >= 6 ? 0.9 : 1.2) : 1;
-            var pb = el("button", i === S.preset ? "on" : "", [canvas(function () { return { key: tools ? "tool" : m.key, vals: v, pics: [], zoom: zoom }; }, true), el("span", "", pn(S.key, i, p[0]))], function () {
-                S.preset = i; if (tools) { render(); } else { setMany(copy(p[1])); }
+        var LK = tools ? "tools" : (NEST()[S.key] || S.key), hid = lsGet("aio_hide", {}), nest = NEST();
+        var groups = [LK].concat(tools ? [] : Object.keys(nest).filter(function (c) { return nest[c] === LK && UI[c] && !hiddenTools()[c]; }));
+        function itemsOf(gk) {
+            var gm = gk === "tools" ? null : modOf(gk), grows = gk === "tools" ? TOOLS : gm.presets;
+            return grows.map(function (p, i) {
+                if (hid[gk + "|" + i]) { return null; }
+                var v = gk === "tools" ? { i: i } : presetVals(gm, i);
+                if (gk === "text") { v.text = p[0] === "Words slide" ? "One two" : "Abcde"; v.size = 420; }
+                if (gk === "typer") { v.text = "Abcd"; v.size = 420; }
+                if (gk === "fxtext") { v.text = /^(Words|Colour|Text)/.test(p[0]) ? "One two" : "Abcde"; v.size = 420; }
+                if (gk === "echo") { v.text = "No\nLimits"; v.size = 330; }
+                if (gk === "glow") { v.size = 260; v.bw = 900; v.bh = 560; }
+                if (gk === "boxrev") { v.text = "Word"; v.size = 330; }
+                if (gk === "marker") { v.text = "Mark"; v.size = 380; }
+                if (gk === "ticker") { v.size = Math.min(v.size, 340); if (v.mode === 1) { v.slide = 0; } v.label = ""; }
+                if (gk === "captions") { v.cues = [[0, 1.5, "Say it loud"]]; v.max = Math.min(3, v.max); v.size = v.max === 1 ? 460 : 290; v.sw *= 2.2; v.y = 50; v.width = 100; v.rad = 40; }
+                var zoom = gk === "three" ? 1.7 : gk === "carousel" ? (v.layout >= 6 ? 0.9 : 1.2) : 1;
+                var pb = el("button", gk === S.key && i === S.preset ? "on" : "", [canvas(function () { return { key: gk === "tools" ? "tool" : gk, vals: v, pics: [], zoom: zoom }; }, true), el("span", "", pn(gk, i, p[0]))], function () {
+                    if (gk !== S.key) { choose(gk); S.preset = i; setMany(copy(p[1])); return; }
+                    S.preset = i; if (tools) { render(); } else { setMany(copy(p[1])); }
+                });
+                pb.setAttribute("title", "Double-click to rename"); pb.ondblclick = function () { renameBox("Name of this style", pn(gk, i, p[0]), gk + "|" + i); };
+                return pb;
             });
-            pb.setAttribute("title", "Double-click to rename"); pb.ondblclick = function () { renameBox("Name of this style", pn(S.key, i, p[0]), S.key + "|" + i); };
-            return pb;
-        }));
-        if (S.key === "fxtext") {
-            // the presets live in one folder; click to fold it, pencil to give it your own name
-            var fname = ""; try { fname = localStorage.getItem("aio_fxfolder") || ""; } catch (e0) {}
-            fname = fname || "My animations";
-            var kids = [].slice.call(list.children), open = S.fxOpen !== false;
-            var head = el("div", "folder" + (open ? " open" : ""), [
-                el("button", "fhead", [icon("folder"), el("b", "", fname), el("em", "", String(kids.length))], function () { S.fxOpen = !open; render(); }),
-                el("button", "fedit", [icon("pen")], function () {
-                    var inp = el("input"); inp.type = "text"; inp.value = fname; inp.setAttribute("aria-label", "Folder name");
-                    function save() { var n = inp.value.replace(/^\s+|\s+$/g, "").slice(0, 40); try { localStorage.setItem("aio_fxfolder", n); } catch (e1) {} close(); render(); }
-                    inp.onkeydown = function (e) { if (e.key === "Enter") { save(); } };
-                    popup([el("h2", "", "Folder name"), inp, el("div", "btns", [el("button", "btn", "Save", save)])]); layer.querySelector(".btns").style.marginTop = "10px"; inp.focus(); inp.select();
-                })]);
-            head.setAttribute("title", "Rename folder");
-            list.textContent = ""; list.appendChild(head);
-            var grid = el("div", "fgrid", kids); if (!open) { grid.style.display = "none"; } list.appendChild(grid);
         }
-        app.appendChild(el("section", "list", [el("h2", "", nm(S.key)), list]));
+        var list = el("div", "items");
+        function folderName(gk) { var n = lsGet("aio_names", {})["f|" + gk]; return n || (gk === "fxtext" ? (function () { try { return localStorage.getItem("aio_fxfolder") || ""; } catch (e0) { return ""; } })() || "My animations" : nm(gk)); }
+        if (groups.length === 1 && LK !== "fxtext") { itemsOf(LK).forEach(function (b) { if (b) { list.appendChild(b); } }); }
+        else {
+            // folders: click to fold, pencil to give the folder your own name
+            S.shut = S.shut || {};
+            groups.forEach(function (gk) {
+                var kids = itemsOf(gk).filter(function (b) { return b; }), open = !S.shut[gk], fn = folderName(gk);
+                list.appendChild(el("div", "folder" + (open ? " open" : ""), [
+                    el("button", "fhead", [icon("folder"), el("b", "", fn), el("em", "", String(kids.length))], function () { S.shut[gk] = open; render(); }),
+                    el("button", "fedit", [icon("pen")], function () { renameBox("Folder name", fn, "f|" + gk); })]));
+                var grid = el("div", "fgrid", kids); if (!open) { grid.style.display = "none"; } list.appendChild(grid);
+            });
+        }
+        app.appendChild(el("section", "list", [el("h2", "", nm(LK)), list]));
 
         var set = el("section", "set"); set.id = "set";
         big = canvas(function () { var fr = !tools && S.key === "carousel" && S.vals.layout === 8, pa = !tools && S.key === "carousel" && S.vals.layout === 9; return tools ? { key: "tool", vals: { i: S.preset }, pics: [] } : { key: S.key, vals: fr ? Object.assign({}, S.vals, { sel: S.sel }) : pa ? Object.assign({}, S.vals, { showPath: true, psel: S.psel }) : S.vals, pics: images(), frame: S.frame, still: fr && performance.now() < S.editUntil }; });
@@ -231,7 +333,7 @@
         var on = list.querySelector(".on"); if (on) { on.scrollIntoView({ block: "nearest", inline: "nearest" }); }
     }
     // the preview has the same shape as the open comp; tall ones stay small enough to leave room for settings
-    function sizeStage() { var f = S.key !== "tools" && S.frame || [1920, 1080]; big.style.width = f[0] / f[1] < 1.5 ? "min(100%, " + Math.round((innerWidth >= 1000 ? 520 : 280) * f[0] / f[1]) + "px)" : "100%"; }
+    function sizeStage() { if (!big || S.key === "design") { return; } var f = S.key !== "tools" && S.frame || [1920, 1080]; big.style.width = f[0] / f[1] < 1.5 ? "min(100%, " + Math.round((innerWidth >= 1000 ? 520 : 280) * f[0] / f[1]) + "px)" : "100%"; }
     window.addEventListener("resize", sizeStage);
     // offer to edit an animation of ours that is selected in the timeline
     function found() {
@@ -243,6 +345,12 @@
     function foot() {
         var f = document.querySelector(".foot"); if (!f) { return; } f.textContent = "";
         if (S.key === "tools") { f.appendChild(el("button", "main", "Run", function () { var n = TOOLS[S.preset][0]; call("tool", S.preset).then(function () { toast("Done: " + n); }, fail); })); return; }
+        if (S.key !== "design") { f.appendChild(el("button", "btn", "Save as style", function () {
+            var inp = el("input"); inp.type = "text"; inp.value = "My style"; inp.setAttribute("aria-label", "Style name");
+            function ok() { var n = inp.value.replace(/^\s+|\s+$/g, "").slice(0, 40); if (n) { close(); saveStyle(n); } }
+            inp.onkeydown = function (e) { if (e.key === "Enter") { ok(); } };
+            popup([el("h2", "", "Save these settings as a style"), el("p", "hint", "It joins the list of " + nm(S.key) + " with the name you choose."), inp, el("div", "btns", [el("button", "btn", "Save", ok)])]); layer.querySelector(".btns").style.marginTop = "10px"; inp.focus(); inp.select();
+        })); }
         if (S.rig) {
             f.appendChild(el("div", "linked" + (S.busy ? " busy" : ""), [el("b"), S.busy ? "Updating..." : "In timeline, updates live"]));
             f.appendChild(el("button", "btn", "Add another", function () { S.rig = null; S.focus = null; create(); }));
@@ -537,5 +645,6 @@
         var p = decodeURI(window.__adobe_cep__.getSystemPath("extension")).replace(/^file:\/\//, ""); if (/^\/[A-Za-z]:/.test(p)) { p = p.slice(1); }
         window.__adobe_cep__.evalScript("$.global.AIO_PRESET_DIR=" + lit(p.replace(/\\/g, "/") + "/presets/text"));
     })();
+    applyDesign();
     choose("text"); sync();
 })();
