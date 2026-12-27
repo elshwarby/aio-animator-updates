@@ -197,9 +197,13 @@
             var show = el("input"); show.type = "checkbox"; show.checked = !hid[k]; show.title = "Show in the side bar";
             show.onchange = function () { var h = hiddenTools(); if (show.checked) { delete h[k]; } else { h[k] = 1; } lsSet("aio_hidden_tools", h); render(); };
             function move(dir) { var a = railKeys(), j = a.indexOf(k), t = j + dir; if (t < 0 || t >= a.length) { return; } a.splice(j, 1); a.splice(t, 0, k); lsSet("aio_order", a); render(); }
-            return el("div", "dzt", [show, name, ic, inside, el("button", "btn", "Up", function () { move(-1); }), el("button", "btn", "Down", function () { move(1); })]);
+            var grip = el("span", "grip", "\u22ee\u22ee"); grip.title = "Drag: top or bottom edge of another row moves it there, the middle puts it inside";
+            var row = el("div", "dzt", [grip, show, name, ic, inside, el("button", "btn", "Up", function () { move(-1); }), el("button", "btn", "Down", function () { move(1); })]);
+            row.setAttribute("data-k", k); grip.onpointerdown = function (e) { dragTool(e, row, k, ".dzt[data-k]"); };
+            if (nest[k]) { row.classList.add("kid"); }
+            return row;
         });
-        var toolsSec = sec("Tools", [el("p", "hint", "Rename, change the icon, hide, put a tool inside another one, or move it up and down.")].concat(trows));
+        var toolsSec = sec("Tools", [el("p", "hint", "Drag a row by the dots: drop it on the middle of another row to put it inside, or on its top or bottom edge to move it there. Tools inside another are shown indented.")].concat(trows));
 
         // styles of one tool
         var cur = S.dz && UI[S.dz] ? S.dz : all[0], ssel = el("select");
@@ -211,7 +215,7 @@
             var name = el("input"); name.type = "text"; name.value = pn(cur, i, p[0]); name.onchange = function () { setName(cur + "|" + i, name.value.replace(/^\s+|\s+$/g, "").slice(0, 40)); render(); };
             var show = el("input"); show.type = "checkbox"; show.checked = !hide[cur + "|" + i]; show.title = "Show in the list";
             show.onchange = function () { var h = lsGet("aio_hide", {}); if (show.checked) { delete h[cur + "|" + i]; } else { h[cur + "|" + i] = 1; } lsSet("aio_hide", h); render(); };
-            return el("div", "dzt", [show, name, i >= BASEN[cur] ? el("button", "btn", "Delete", function () { dropStyle(cur, i); render(); }) : el("span", "hint", "built in")]);
+            return el("div", "dzt dzs", [show, name, i >= BASEN[cur] ? el("button", "btn", "Delete", function () { dropStyle(cur, i); render(); }) : el("span", "hint", "built in")]);
         });
         var stylesSec = sec("Styles", [el("div", "dzrow", [el("label", "", "Tool"), ssel]), el("p", "hint", "Untick to hide a style. Styles you saved can be deleted. To make a new one, set up any tool and press Save as style.")].concat(srows));
 
@@ -220,6 +224,40 @@
             applyDesign(); render(); toast("Everything is back to the original look.");
         });
         return el("main", "design", [el("h1", "", "Design"), el("p", "hint", "Everything here changes only this panel and is kept on this computer."), cols, look, toolsSec, stylesSec, reset]);
+    }
+
+    // drag a tool with the mouse: drop on the top or bottom edge of another to move it there, drop on its middle to put it inside
+    function dragTool(e, src, k, sel) {
+        if (e.button !== 0) { return; }
+        var sy = e.clientY, moving = false, tgt = null, mode = "";
+        function clear() { [].forEach.call(document.querySelectorAll(".dbefore,.dafter,.dinto"), function (x) { x.classList.remove("dbefore", "dafter", "dinto"); }); }
+        function mv(ev) {
+            if (!moving && Math.abs(ev.clientY - sy) < 8) { return; }
+            moving = true; src.classList.add("drag"); clear(); tgt = null;
+            var t = document.elementFromPoint(ev.clientX, ev.clientY), tb = t && t.closest ? t.closest(sel) : null;
+            if (!tb || tb === src) { return; }
+            var r = tb.getBoundingClientRect(), f = (ev.clientY - r.top) / Math.max(1, r.height);
+            tgt = tb.getAttribute("data-k"); mode = f < 0.28 ? "before" : f > 0.72 ? "after" : "into";
+            tb.classList.add(mode === "before" ? "dbefore" : mode === "after" ? "dafter" : "dinto");
+        }
+        function up() {
+            document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
+            src.classList.remove("drag"); clear();
+            if (!moving) { return; }
+            S.noClick = true; setTimeout(function () { S.noClick = false; }, 0);
+            if (tgt) { dropTool(k, tgt, mode); }
+        }
+        document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
+    }
+    function dropTool(k, to, mode) {
+        var n = NEST();
+        if (mode === "into") {
+            var kids = Object.keys(n).some(function (c) { return n[c] === k; });
+            if (n[to] || kids) { toast(kids ? "This tool already has tools inside it." : "That tool is inside another one already.", true); return; }
+            n[k] = to; lsSet("aio_nest", n); render(); return;
+        }
+        delete n[k]; lsSet("aio_nest", n);
+        var a = railKeys().filter(function (q) { return q !== k; }), j = a.indexOf(to); a.splice(mode === "after" ? j + 1 : j, 0, k); lsSet("aio_order", a); render();
     }
 
     // ------------------------------------------------------------ check for updates
@@ -250,27 +288,7 @@
             if (k !== "tools" && k !== "design") {
                 // moved with the mouse itself: the browser's own drag and drop is not reliable inside After Effects
                 b.setAttribute("data-k", k);
-                b.onpointerdown = function (e) {
-                    if (e.button !== 0) { return; }
-                    var sy = e.clientY, moving = false, over = null;
-                    function mv(ev) {
-                        if (!moving && Math.abs(ev.clientY - sy) < 8) { return; }
-                        moving = true; b.classList.add("drag");
-                        var t = document.elementFromPoint(ev.clientX, ev.clientY), tb = t && t.closest ? t.closest(".rail button[data-k]") : null;
-                        if (over && over !== tb) { over.classList.remove("over"); }
-                        over = tb && tb !== b ? tb : null; if (over) { over.classList.add("over"); }
-                    }
-                    function up() {
-                        document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
-                        b.classList.remove("drag");
-                        if (over) { over.classList.remove("over"); }
-                        if (moving) {
-                            S.noClick = true; setTimeout(function () { S.noClick = false; }, 0);
-                            if (over) { var to = over.getAttribute("data-k"), a = railKeys().filter(function (q) { return q !== k; }); a.splice(a.indexOf(to), 0, k); lsSet("aio_order", a); render(); }
-                        }
-                    }
-                    document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
-                };
+                b.onpointerdown = function (e) { dragTool(e, b, k, ".rail button[data-k]"); };
                 b.ondblclick = function () { renameBox("Name of this tool", nm(k), k); };
             }
             return b;
