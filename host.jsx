@@ -40,11 +40,12 @@ var AIO_SCHEMA = (function () {
         }
         return a;
     }
-    function placeStr(a) { return a.map(function (c) { return c.join(","); }).join(";"); }
+    function nums(str) { var p = String(str).split(","), o = [], i; for (i = 0; i < p.length; i++) { o.push(Number(p[i])); } return o; }
+    function placeStr(a) { var o = [], i; for (i = 0; i < a.length; i++) { o.push(a[i].join(",")); } return o.join(";"); }
     function placeParse(str, n, cw, ch) {
         var base = arrange(2, n, cw, ch), parts = String(str || "").split(";"), out = [], i, k;
         for (i = 0; i < n; i++) {
-            var c = parts[i] ? parts[i].split(",").map(Number) : null, ok = c && c.length >= 6;
+            var c = parts[i] ? nums(parts[i]) : null, ok = c && c.length >= 6;
             for (k = 0; ok && k < 6; k++) { if (!isFinite(c[k])) { ok = false; } }
             out.push(ok ? c.slice(0, 6) : base[i]);
         }
@@ -64,10 +65,10 @@ var AIO_SCHEMA = (function () {
         else { for (k = 0; k < 8; k++) { var t = k / 8 * Math.PI * 2; a.push([Math.round(Math.sin(t) * 700), Math.round(Math.sin(t) * Math.cos(t) * 520)]); } }
         return a;
     }
-    function pathStr(a) { return a.map(function (q) { return Math.round(q[0]) + "," + Math.round(q[1]); }).join(";"); }
+    function pathStr(a) { var o = [], i; for (i = 0; i < a.length; i++) { o.push(Math.round(a[i][0]) + "," + Math.round(a[i][1])); } return o.join(";"); }
     function pathParse(str) {
         var out = [], parts = String(str || "").split(";"), i;
-        for (i = 0; i < parts.length && out.length < 12; i++) { var q = parts[i].split(",").map(Number); if (q.length >= 2 && isFinite(q[0]) && isFinite(q[1])) { out.push([q[0], q[1]]); } }
+        for (i = 0; i < parts.length && out.length < 12; i++) { var q = nums(parts[i]); if (q.length >= 2 && isFinite(q[0]) && isFinite(q[1])) { out.push([q[0], q[1]]); } }
         return out.length >= 3 ? out : pathMake(0);
     }
     function pp(kind) { return pathStr(pathMake(kind)); }
@@ -164,7 +165,7 @@ var AIO_SCHEMA = (function () {
             N("gap", "Gap", 1, -800, 800, 40), N("speed", "Speed (cards/s)", 1, -5, 5, 0.8), B("hold", "Stop on each card", 1, true), N("move", "Move part %", 1, 5, 100, 45),
             N("cs", "Centre scale %", 1, 10, 300, 100), N("ss", "Side scale %", 1, 10, 300, 92), N("so", "Side opacity %", 1, 0, 100, 100),
             N("ang", "Side angle", 1, -90, 90, 16), N("depth", "Side depth", 1, -2000, 2000, 0), N("tilt", "Tilt", 1, -90, 90, 0), N("turn", "Turn the whole thing", 1, -90, 90, 0), N("sb", "Blur on side cards", 1, 0, 100, 0),
-            L("enter", "Cards come in", 1, ["Pop", "Rise", "Drop", "Spin", "From the left", "From the right"], 0), N("float", "Float (px)", 1, 0, 100, 0), T("place", "Card positions", 1, "", 1), T("path", "Path", 1, "", 1), N("curve", "Curve smoothness", 1, 0, 2, 1), B("closed", "Closed loop", 1, false), B("orient", "Cards face along the path", 1, true)
+            L("enter", "Cards come in", 1, ["Pop", "Rise", "Drop", "Spin", "From the left", "From the right"], 0), N("drift", "Float (px)", 1, 0, 100, 0), T("place", "Card positions", 1, "", 1), T("path", "Path", 1, "", 1), N("curve", "Curve smoothness", 1, 0, 2, 1), B("closed", "Closed loop", 1, false), B("orient", "Cards face along the path", 1, true)
           ].concat(timing(0.9, 0.6, 1, 2)),
           presets: [
             ["Wave flow", { layout: 9, count: 7, cw: 360, ch: 480, rad: 28, path: pp(0), closed: false, orient: true, cs: 100, ang: 0, speed: 0.35, tilt: 0, turn: 0, dur: 0.6, stagger: 0.3, ease: 1, order: 0 }],
@@ -178,12 +179,12 @@ var AIO_SCHEMA = (function () {
             ["Column marquee", { layout: 7, count: 6, rows: 3, cw: 380, ch: 520, gap: 30, cs: 100, tilt: 0, turn: 10, sb: 0, hold: false, speed: 0.3 }],
             ["Focus slider", { layout: 1, count: 8, cw: 460, ch: 620, gap: 50, cs: 125, ss: 80, so: 55, ang: 0, depth: 0, tilt: 0, turn: 0, sb: 14, hold: true, speed: 0.7, move: 50 }],
             ["Blur ring", { layout: 0, count: 8, cw: 420, ch: 560, gap: 40, cs: 110, ss: 90, so: 80, ang: 0, depth: 0, tilt: -6, turn: 0, sb: 12, hold: false, speed: 0.5 }],
-            ["Scattered polaroids", { layout: 8, count: 9, cw: 360, ch: 460, rad: 16, tilt: 0, turn: 0, place: pl(2, 9, 360, 460), enter: 0, float: 0, dur: 0.6, stagger: 0.5, ease: 2, order: 4 }],
-            ["Staircase cascade", { layout: 8, count: 7, cw: 440, ch: 560, rad: 24, tilt: 0, turn: 0, place: pl(3, 7, 440, 560), enter: 4, float: 0, dur: 0.7, stagger: 0.5, ease: 1, order: 0 }],
-            ["Floating collage", { layout: 8, count: 8, cw: 380, ch: 480, rad: 20, tilt: 0, turn: 0, place: pl(2, 8, 380, 480), enter: 1, float: 18, dur: 0.8, stagger: 0.6, ease: 1, order: 4 }],
-            ["Photo wall", { layout: 8, count: 12, cw: 420, ch: 540, rad: 14, tilt: 0, turn: 0, place: pl(6, 12, 420, 540), enter: 0, float: 0, dur: 0.5, stagger: 0.8, ease: 2, order: 5 }],
-            ["Circle of cards", { layout: 8, count: 8, cw: 400, ch: 520, rad: 20, tilt: 0, turn: 0, place: pl(4, 8, 400, 520), enter: 3, float: 0, dur: 0.8, stagger: 0.8, ease: 2, order: 0 }],
-            ["Messy pile", { layout: 8, count: 7, cw: 440, ch: 580, rad: 18, tilt: 0, turn: 0, place: pl(5, 7, 440, 580), enter: 2, float: 0, dur: 0.6, stagger: 0.7, ease: 3, order: 0 }]
+            ["Scattered polaroids", { layout: 8, count: 9, cw: 360, ch: 460, rad: 16, tilt: 0, turn: 0, place: pl(2, 9, 360, 460), enter: 0, drift: 0, dur: 0.6, stagger: 0.5, ease: 2, order: 4 }],
+            ["Staircase cascade", { layout: 8, count: 7, cw: 440, ch: 560, rad: 24, tilt: 0, turn: 0, place: pl(3, 7, 440, 560), enter: 4, drift: 0, dur: 0.7, stagger: 0.5, ease: 1, order: 0 }],
+            ["Floating collage", { layout: 8, count: 8, cw: 380, ch: 480, rad: 20, tilt: 0, turn: 0, place: pl(2, 8, 380, 480), enter: 1, drift: 18, dur: 0.8, stagger: 0.6, ease: 1, order: 4 }],
+            ["Photo wall", { layout: 8, count: 12, cw: 420, ch: 540, rad: 14, tilt: 0, turn: 0, place: pl(6, 12, 420, 540), enter: 0, drift: 0, dur: 0.5, stagger: 0.8, ease: 2, order: 5 }],
+            ["Circle of cards", { layout: 8, count: 8, cw: 400, ch: 520, rad: 20, tilt: 0, turn: 0, place: pl(4, 8, 400, 520), enter: 3, drift: 0, dur: 0.8, stagger: 0.8, ease: 2, order: 0 }],
+            ["Messy pile", { layout: 8, count: 7, cw: 440, ch: 580, rad: 18, tilt: 0, turn: 0, place: pl(5, 7, 440, 580), enter: 2, drift: 0, dur: 0.6, stagger: 0.7, ease: 3, order: 0 }]
           ] },
 
         { key: "reveal", name: "Pixel / colour reveal", pics: true,
@@ -864,7 +865,7 @@ var AIO_SCHEMA = (function () {
             l.threeDLayer = true;
             ctx.add(l, "Card " + (i + 1), piv);
             var h = ctx.head + easeFn(v.ease) + "var D=Math.max(" + x("dur") + ",0.001),S=" + x("stagger") + ";\nvar P=E((t-" + n4(ord[i]) + "*S-" + n4(c[5]) + ")/D);\n" +
-                "if(" + x("out") + ">0.5){var q=(time-(C.outPoint-D-S)-" + n4(ord[i]) + "*S)/D; if(q>0){P=E(1-q);}}\nvar fl=" + x("float") + "*Math.sin(t*2+" + i + "*1.7);\n";
+                "if(" + x("out") + ">0.5){var q=(time-(C.outPoint-D-S)-" + n4(ord[i]) + "*S)/D; if(q>0){P=E(1-q);}}\nvar fl=" + x("drift") + "*Math.sin(t*2+" + i + "*1.7);\n";
             setExp(tf(l, "Position"), h + "[" + n4(c[0]) + "+" + o[0] + "*(1-P)," + n4(c[1]) + "+" + o[1] + "*(1-P)+fl," + n4(-c[4] * 6) + "];");
             setExp(tf(l, "Scale"), h + "var k=" + o[2] / 100 + "+(1-" + o[2] / 100 + ")*P,s=" + n4(c[2]) + "/100*Math.max(0.001,k);\n[s*100,s*100,s*100];");
             setExp(tf(l, "Rotate Z"), h + n4(c[3]) + "+" + o[3] + "*(1-P)+fl*0.1;");

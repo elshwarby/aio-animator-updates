@@ -155,7 +155,7 @@ var Preview = (function () {
             if (lay === 8) {
                 var n8 = Math.min(v.count, 16), pl8 = AIO_SCHEMA.placeParse(v.place, n8, v.cw, v.ch), o8 = orders(v.order, n8, 1), en = [[0, 0, 0, 0], [0, 500, 100, 0], [0, -900, 100, 0], [0, 0, 0, -180], [-1500, 0, 100, 0], [1500, 0, 100, 0]][v.enter], T8 = function (p) { return rot(p, v.tilt, 0, v.turn || 0); }, E8 = EASE[v.ease], D8 = Math.max(v.dur, 0.001), L8 = [];
                 for (i = 0; i < n8; i++) {
-                    var c8 = pl8[i], P8 = E8(cl((t - o8[i] * v.stagger - c8[5]) / D8, 0, 1)), q8, fl = v.float * Math.sin(t * 2 + i * 1.7);
+                    var c8 = pl8[i], P8 = E8(cl((t - o8[i] * v.stagger - c8[5]) / D8, 0, 1)), q8, fl = v.drift * Math.sin(t * 2 + i * 1.7);
                     if (v.out) { q8 = (t - (L - D8 - v.stagger) - o8[i] * v.stagger) / D8; if (q8 > 0) { P8 = E8(cl(1 - q8, 0, 1)); } }
                     var s8 = c8[2] / 100 * Math.max(0.001, en[2] / 100 + (1 - en[2] / 100) * P8), rz8 = c8[3] + en[3] * (1 - P8) + fl * 0.1;
                     L8.push({ o: T8([c8[0] + en[0] * (1 - P8), c8[1] + en[1] * (1 - P8) + fl, -c8[4] * 6]), u: T8(rot([v.cw / 2 * s8, 0, 0], 0, 0, rz8)), w: T8(rot([0, v.ch / 2 * s8, 0], 0, 0, rz8)), i: i, a: cl(P8 * 3, 0, 1) });
