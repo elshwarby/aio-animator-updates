@@ -121,6 +121,23 @@ var AIO_SCHEMA = (function () {
           ],
           presets: (function () { var a = [], i; for (i = 0; i < FFX_NAMES.length; i++) { a.push([FFX_NAMES[i], { preset: i }]); } return a; })() },
 
+        { key: "typer", name: "Typewriter", pics: true,
+          params: [
+            T("text", "Text", 0, "Typed by hand", 3), T("font", "Font (PostScript)", 0, ""),
+            I("size", "Font size", 0, 10, 500, 140), KS("color", "Colour", 0, WHITE),
+            L("align", "Align", 0, ["Left", "Centre", "Right"], 1),
+            L("cur", "Cursor", 0, ["Line", "Block", "Underscore", "Picture / comp"], 0), KS("curc", "Cursor colour", 0, RED), I("curs", "Cursor size %", 0, 10, 400, 100),
+            N("cps", "Letters per second", 1, 1, 60, 14), N("curx", "Cursor X", 1, -300, 300, 0), N("cury", "Cursor Y", 1, -300, 300, 0),
+            B("blink", "Blink when waiting", 1, true), B("hide", "Hide cursor at the end", 1, false), N("delay", "Start delay (s)", 2, 0, 10, 0)
+          ],
+          presets: [
+            ["Line cursor", { cur: 0, cps: 14, curs: 100, blink: true, hide: false }],
+            ["Block cursor", { cur: 1, cps: 12, curs: 100, blink: true, hide: false }],
+            ["Underscore", { cur: 2, cps: 14, curs: 100, blink: true, hide: false }],
+            ["Fast line", { cur: 0, cps: 32, curs: 100, blink: false, hide: true }],
+            ["Picture cursor", { cur: 3, cps: 10, curs: 120, blink: false, hide: false }]
+          ] },
+
         { key: "captions", name: "Captions", fromStart: true,
           params: [
             { id: "cues", label: "Subtitles", sec: -1, type: "cues", def: [], live: false },
@@ -752,6 +769,56 @@ var AIO_SCHEMA = (function () {
         tf(l, "Anchor Point").setValue([r.left + r.width / 2, r.top + r.height / 2, 0]);
         ctx.comp.time = ctx.ctrl.inPoint; // a preset's keyframes start at the current time
         try { l.applyPreset(file); } catch (e) { throw say("After Effects could not apply " + ctx.m.files[v.preset] + "."); }
+    }
+
+    // ---------------------------------------------------------------- typewriter with a cursor (line, block, picture...)
+    function buildTyper(ctx) {
+        var v = ctx.v, x = ctx.x, str = String(v.text).replace(/\r\n|\n/g, "\r");
+        if (!/\S/.test(str)) { throw say("Type some text first."); }
+        if (str.length > 400) { throw say("Typewriter text can be 400 letters at most."); }
+        if (v.cur === 3 && !ctx.srcs.length) { throw say("Add a picture or comp for the cursor first."); }
+        var lines = str.split("\r"), i, k, size = v.size, lead = size * 1.2;
+        // widths come from After Effects itself: the text up to each letter is measured once
+        var probe = addText(ctx, "x", { size: size, color: v.color, align: 0, font: v.font, doc: v.font ? null : ctx.oldDoc }), sp = probe.property("ADBE Text Properties").property("ADBE Text Document");
+        function rectW(q) { var d = sp.value; d.text = q; sp.setValue(d); return probe.sourceRectAtTime(0, false).width; }
+        var dots = rectW(".."), X = [], Y = [], w, x0, W, my = -size * 0.33;
+        for (i = 0; i < lines.length; i++) {
+            W = lines[i].length ? rectW("." + lines[i] + ".") - dots : 0;
+            x0 = v.align === 0 ? 0 : v.align === 1 ? -W / 2 : -W;
+            if (!X.length) { X.push(n4(x0)); Y.push(n4(i * lead + my)); }
+            for (k = 0; k < lines[i].length; k++) { w = rectW("." + lines[i].substr(0, k + 1) + ".") - dots; X.push(n4(x0 + w)); Y.push(n4(i * lead + my)); }
+            if (i < lines.length - 1) { X.push(n4(x0 + W)); Y.push(n4(i * lead + my)); } // the line break counts as a letter
+        }
+        probe.remove();
+        var N = X.length - 1;
+        var l = addText(ctx, str, { size: size, color: v.color, align: v.align, font: v.font, doc: v.font ? null : ctx.oldDoc });
+        var r = l.sourceRectAtTime(0, false), ax = r.left + r.width / 2, ay = r.top + r.height / 2;
+        ctx.add(l, "Text");
+        tf(l, "Anchor Point").setValue([ax, ay, 0]);
+        var tp = l.property("ADBE Text Properties"), an = tp.property("ADBE Text Animators").addProperty("ADBE Text Animator"); an.name = "Typing";
+        setExp(an.property("ADBE Text Animator Properties").addProperty("ADBE Text Opacity"), "0;");
+        var sel = an.property("ADBE Text Selectors").addProperty("ADBE Text Expressible Selector");
+        sel.property("ADBE Text Range Type2").setValue(1);
+        setExp(sel.property("ADBE Text Expressible Amount"), ctx.head + "var A=(t>=(textIndex-1)/Math.max(" + x("cps") + ",0.01)+" + x("delay") + ")?0:100;\n[A,A,A];");
+
+        var cs = v.curs / 100, ch = size * 0.95 * cs, cw = v.cur === 0 ? Math.max(2, size * 0.06 * cs) : size * 0.55 * cs, cl;
+        if (v.cur === 3) {
+            var src = ctx.srcs[0]; cl = ctx.comp.layers.add(src); ctx.add(cl, "Cursor");
+            tf(cl, "Anchor Point").setValue([0, src.height / 2, 0]);
+            var pc = 100 * ch / Math.max(1, src.height); tf(cl, "Scale").setValue([pc, pc, 100]);
+        } else {
+            cl = ctx.comp.layers.addShape(); ctx.add(cl, "Cursor");
+            if (v.cur === 2) { ch = Math.max(3, size * 0.07 * cs); }
+            var g = cl.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group").property("ADBE Vectors Group"), rr = g.addProperty("ADBE Vector Shape - Rect");
+            rr.property("ADBE Vector Rect Size").setValue([cw, ch]);
+            rr.property("ADBE Vector Rect Position").setValue([cw / 2, 0]);
+            g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue(v.curc);
+        }
+        var low = v.cur === 2 ? size * 0.38 : 0;
+        var pre = ctx.head + "var cps=Math.max(" + x("cps") + ",0.01),d=" + x("delay") + ",X=[" + X.join(",") + "],Y=[" + Y.join(",") + "],N=" + N + ";\n" +
+            "var k=t<d?0:Math.min(N,Math.floor((t-d)*cps)+1);\n";
+        setExp(tf(cl, "Position"), pre + "var a=X[k]-(" + n4(ax) + ")+" + x("curx") + ",b=Y[k]-(" + n4(ay) + ")+(" + n4(low) + ")+" + x("cury") + ";\nvalue.length>2?[a,b,0]:[a,b];");
+        setExp(tf(cl, "Opacity"), pre + "var typing=(t>=d&&(t-d)*cps<N),done=t>=d&&!typing;\nvar o=100;\nif(" + x("blink") + ">0.5&&!typing){o=Math.floor(time*2)%2==0?100:0;}\nif(" + x("hide") + ">0.5&&done){o=0;}\no;");
     }
 
     // ---------------------------------------------------------------- captions
@@ -1596,7 +1663,7 @@ var AIO_SCHEMA = (function () {
         }
         var time = comp.time;
         // check first: a rebuild clears the old layers, so it must not start if it cannot finish
-        var needsText = ((m.key === "text" || m.key === "fxtext" || m.key === "echo" || m.key === "marker" || m.key === "glow" || m.key === "boxrev") && !/\S/.test(vals.text)) || (m.key === "text" && !vals.text) || (m.key === "match" && vals.mode === 0 && !vals.word) || (m.key === "prox" && (vals.el === 2 || vals.el === 3) && !/\S/.test(vals.text));
+        var needsText = ((m.key === "text" || m.key === "fxtext" || m.key === "typer" || m.key === "echo" || m.key === "marker" || m.key === "glow" || m.key === "boxrev") && !/\S/.test(vals.text)) || (m.key === "text" && !vals.text) || (m.key === "match" && vals.mode === 0 && !vals.word) || (m.key === "prox" && (vals.el === 2 || vals.el === 3) && !/\S/.test(vals.text));
         if (m.key === "captions" && !AIO_SCHEMA.captionChunks(vals.cues, 1, false).length) { throw say("Choose a subtitle file first."); }
         if (needsText) { throw say("Type some text first."); }
         if ((m.key === "match" && vals.mode === 1) || (m.key === "prox" && vals.el === 4)) {
@@ -1688,7 +1755,7 @@ var AIO_SCHEMA = (function () {
     ];
 
     // ---------------------------------------------------------------- bridge to the panel page
-    var BUILD = { text: buildText, fxtext: buildFxText, captions: buildCaptions, grid: buildGrid, match: buildMatch, carousel: buildCarousel, reveal: buildReveal, prox: buildProx, three: build3D, trans: buildTrans, echo: buildEcho, marker: buildMarker, ticker: buildTicker, glow: buildGlow, boxrev: buildBoxRev, wipe: buildWipe, whip: buildWhip, boxlay: buildBoxLay };
+    var BUILD = { text: buildText, fxtext: buildFxText, typer: buildTyper, captions: buildCaptions, grid: buildGrid, match: buildMatch, carousel: buildCarousel, reveal: buildReveal, prox: buildProx, three: build3D, trans: buildTrans, echo: buildEcho, marker: buildMarker, ticker: buildTicker, glow: buildGlow, boxrev: buildBoxRev, wipe: buildWipe, whip: buildWhip, boxlay: buildBoxLay };
 
     function json(v) {
         if (v === null || v === undefined) { return "null"; }

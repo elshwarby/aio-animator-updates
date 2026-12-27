@@ -121,6 +121,23 @@ var AIO_SCHEMA = (function () {
           ],
           presets: (function () { var a = [], i; for (i = 0; i < FFX_NAMES.length; i++) { a.push([FFX_NAMES[i], { preset: i }]); } return a; })() },
 
+        { key: "typer", name: "Typewriter", pics: true,
+          params: [
+            T("text", "Text", 0, "Typed by hand", 3), T("font", "Font (PostScript)", 0, ""),
+            I("size", "Font size", 0, 10, 500, 140), KS("color", "Colour", 0, WHITE),
+            L("align", "Align", 0, ["Left", "Centre", "Right"], 1),
+            L("cur", "Cursor", 0, ["Line", "Block", "Underscore", "Picture / comp"], 0), KS("curc", "Cursor colour", 0, RED), I("curs", "Cursor size %", 0, 10, 400, 100),
+            N("cps", "Letters per second", 1, 1, 60, 14), N("curx", "Cursor X", 1, -300, 300, 0), N("cury", "Cursor Y", 1, -300, 300, 0),
+            B("blink", "Blink when waiting", 1, true), B("hide", "Hide cursor at the end", 1, false), N("delay", "Start delay (s)", 2, 0, 10, 0)
+          ],
+          presets: [
+            ["Line cursor", { cur: 0, cps: 14, curs: 100, blink: true, hide: false }],
+            ["Block cursor", { cur: 1, cps: 12, curs: 100, blink: true, hide: false }],
+            ["Underscore", { cur: 2, cps: 14, curs: 100, blink: true, hide: false }],
+            ["Fast line", { cur: 0, cps: 32, curs: 100, blink: false, hide: true }],
+            ["Picture cursor", { cur: 3, cps: 10, curs: 120, blink: false, hide: false }]
+          ] },
+
         { key: "captions", name: "Captions", fromStart: true,
           params: [
             { id: "cues", label: "Subtitles", sec: -1, type: "cues", def: [], live: false },

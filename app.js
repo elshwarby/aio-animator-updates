@@ -5,6 +5,7 @@
         fxtext: '<path d="M5 8V6h12v2M11 6v11M8.500 17h5M19 3v4M17 5h4"/>',
         folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
         pen: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+        typer: '<path d="M4 7h9M4 12h6M4 17h9M16 5v14"/>',
         update: '<path d="M12 4v10M8 10l4 4 4-4M5 19h14"/>',
         text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
         match: '<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 17M8 15.5 20 7"/>', carousel: '<rect x="8" y="5" width="8" height="14" rx="1.5"/><path d="M4.5 8v8M19.500 8v8"/>',
@@ -21,6 +22,7 @@
     var UI = {
         text: { name: "Text", main: ["text", "size", "color", "unit", "dur", "stagger", "out"], when: { fc: function (v) { return v.fcOn; }, ws: function (v) { return v.wh !== 0; } } },
         fxtext: { name: "Text presets", main: ["text", "size", "color", "align", "preset"], when: {} },
+        typer: { name: "Typewriter", main: ["text", "size", "color", "cur", "curc", "cps"], when: {} },
         captions: { name: "Captions", main: ["size", "color", "hl", "max", "y", "mode"], when: { hl: function (v) { return v.mode !== 3; }, sc: function (v) { return v.sw > 0; }, bgc: function (v) { return v.bg; }, bgo: function (v) { return v.bg; }, rad: function (v) { return v.bg || v.mode === 1; } } },
         grid: { name: "Grid", main: ["cols", "rows", "gap", "c1", "c2", "c3", "dur", "stagger"], when: { ws: function (v) { return v.wh !== 0; }, alt: function (v) { return v.sx !== 0; } } },
         match: { name: "Match cut", main: ["word", "size", "hi", "paper", "cuts", "frames"], when: {} },
@@ -135,6 +137,7 @@
         var list = el("div", "items", rows.map(function (p, i) {
             var v = tools ? { i: i } : presetVals(m, i);
             if (S.key === "text") { v.text = p[0] === "Words slide" ? "One two" : "Abcde"; v.size = 420; }
+            if (S.key === "typer") { v.text = "Abcd"; v.size = 420; }
             if (S.key === "fxtext") { v.text = /^(Words|Colour|Text)/.test(p[0]) ? "One two" : "Abcde"; v.size = 420; }
             if (S.key === "echo") { v.text = "No\nLimits"; v.size = 330; }
             if (S.key === "glow") { v.size = 260; v.bw = 900; v.bh = 560; }
@@ -279,7 +282,7 @@
             if (S.pics.length && ((/^c[123]$/.test(p.id) && (S.key === "grid" || S.key === "carousel")) || p.id === "fill")) { return false; }
             return true;
         }
-        if (m.pics && !(S.key === "match" && S.vals.mode === 0) && !(S.key === "prox" && S.vals.el !== 4) && !(S.key === "three" && (S.vals.shape === 1 || S.vals.shape === 3))) { box.appendChild(picBox()); }
+        if (m.pics && !(S.key === "typer" && S.vals.cur !== 3) && !(S.key === "match" && S.vals.mode === 0) && !(S.key === "prox" && S.vals.el !== 4) && !(S.key === "three" && (S.vals.shape === 1 || S.vals.shape === 3))) { box.appendChild(picBox()); }
         if (S.key === "captions") { box.appendChild(subsBox()); }
         if (S.key === "boxlay" && !S.rig) { box.appendChild(el("p", "hint", "Select the layers in the After Effects timeline first (shapes, pictures, comps, text). Each one gets a box of its size that is replaced by the layer.")); }
         if (S.key === "carousel" && S.vals.layout === 8) { box.appendChild(cardEditor()); }

@@ -451,11 +451,39 @@ var Preview = (function () {
             c.fillStyle = css(k.c ? mix(v.color, [0.94, 0.08, 0.17], cl(A * 2, 0, 1)) : v.color); c.fillText(p.s, p.x, p.y); c.restore();
         });
     };
+    DRAW.typer = function (c, v, t, L, pics) {
+        t = Math.max(0, t);
+        var str = String(v.text || " "), lines = str.split(/\r?\n/), size = v.size, lh = size * 1.2, total = str.replace(/\r?\n/g, "\n").length;
+        c.font = "600 " + size + "px " + (v.font ? '"' + v.font.split("-")[0] + '",' : "") + '"Segoe UI",system-ui,sans-serif';
+        c.textBaseline = "middle"; c.textAlign = "left";
+        var top = -(lines.length - 1) * lh / 2, wide = 0, typed = t < v.delay ? 0 : Math.min(total, Math.floor((t - v.delay) * v.cps) + 1), left = typed, cx = 0, cy = top, typing = t >= v.delay && (t - v.delay) * v.cps < total;
+        lines.forEach(function (ln) { wide = Math.max(wide, c.measureText(ln).width); });
+        lines.forEach(function (ln, li) {
+            var W = c.measureText(ln).width, x0 = v.align === 0 ? -wide / 2 : v.align === 2 ? wide / 2 - W : -W / 2, y = top + li * lh, n = Math.min(ln.length, left);
+            c.fillStyle = css(v.color); c.fillText(ln.substr(0, n), x0, y);
+            left -= ln.length + 1;
+        });
+        // cursor sits after the last typed letter
+        var rem = typed, li2 = 0; while (li2 < lines.length - 1 && rem > lines[li2].length) { rem -= lines[li2].length + 1; li2++; }
+        var ln2 = lines[li2], W2 = c.measureText(ln2).width, xs = v.align === 0 ? -wide / 2 : v.align === 2 ? wide / 2 - W2 : -W2 / 2;
+        cx = xs + c.measureText(ln2.substr(0, rem)).width + v.curx; cy = top + li2 * lh + v.cury;
+        var blinkOff = v.blink && !typing && Math.floor(t * 2) % 2 === 1, hidden = v.hide && t >= v.delay && !typing;
+        if (blinkOff || hidden) { return; }
+        var cs = v.curs / 100, ch = size * 0.95 * cs, cw = v.cur === 0 ? Math.max(2, size * 0.06 * cs) : size * 0.55 * cs;
+        if (v.cur === 3) {
+            var im = pics && pics[0]; ch = size * cs; var iw = im && im.width ? ch * im.width / im.height : ch;
+            if (im && im.width) { c.drawImage(im, cx, cy - ch / 2, iw, ch); } else { c.fillStyle = css(v.curc); c.beginPath(); c.arc(cx + ch / 2, cy, ch / 2, 0, 7); c.fill(); }
+            return;
+        }
+        c.fillStyle = css(v.curc);
+        if (v.cur === 2) { ch = Math.max(3, size * 0.07 * cs); c.fillRect(cx, cy + size * 0.38 - ch / 2 + size * 0.0, cw, ch); } else { c.fillRect(cx, cy - ch / 2 - size * 0.0 + size * 0.0, cw, ch); }
+    };
     function vlen(i) { return i < 3 ? 2.6 : i === 3 ? 4.9 : i === 4 ? 2.4 : i === 5 ? 2 : 1e6; }
     function length(key, v, pics) {
         if (key === "tool") { return vlen(v.i); }
         if (key === "captions") { var q = chunksOf(v); return q.length ? Math.max(1, Math.min(12, q[q.length - 1].e - (v.at === undefined ? q[0].s : v.at)) + 0.3) : 1; }
         if (key === "fxtext") { var fk = FXLOOK[v.preset] || FXLOOK[0]; return (fk.d || 0.6) + (fk.s || 0.8) + 1.6; }
+        if (key === "typer") { return v.delay + String(v.text).length / v.cps + 2; }
         if (key === "match") { return 1e6; }
         if (key === "prox") { return 1e6; }
         if (key === "glow") { return v.delay + v.dur * (v.out ? 2 : 1) + 1.4; }
