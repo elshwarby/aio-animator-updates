@@ -19,7 +19,7 @@
         grid: { name: "Grid", main: ["cols", "rows", "gap", "c1", "c2", "c3", "dur", "stagger"], when: { ws: function (v) { return v.wh !== 0; }, alt: function (v) { return v.sx !== 0; } } },
         match: { name: "Match cut", main: ["word", "size", "hi", "paper", "cuts", "frames"], when: {} },
         carousel: { name: "Carousel", main: ["count", "cw", "ch", "gap", "speed", "cs", "curve", "psc", "prt", "pox", "poy", "hold"], when: { move: function (v) { return v.hold && v.layout < 6; }, hold: function (v) { return v.layout < 6; }, rows: function (v) { return v.layout === 6 || v.layout === 7; }, ang: function (v) { return v.layout < 6 || v.layout === 9; }, closed: function (v) { return v.layout === 9; }, curve: function (v) { return v.layout === 9; }, pox: function (v) { return v.layout === 9; }, poy: function (v) { return v.layout === 9; }, psc: function (v) { return v.layout === 9; }, prt: function (v) { return v.layout === 9; }, orient: function (v) { return v.layout === 9; }, ss: function (v) { return v.layout < 6; }, so: function (v) { return v.layout < 6; }, depth: function (v) { return v.layout < 6; }, gap: function (v) { return v.layout !== 8 && v.layout !== 9; }, speed: function (v) { return v.layout !== 8; }, cs: function (v) { return v.layout !== 8; }, sb: function (v) { return v.layout < 6; }, enter: function (v) { return v.layout === 8; }, drift: function (v) { return v.layout === 8; } } },
-        reveal: { name: "Pixel reveal", main: ["fill", "blocks", "ncol", "c1", "c2", "c3", "dur"], when: { w: function (v) { return !v.full; }, h: function (v) { return !v.full; }, c1: function (v) { return v.ncol > 0; }, c2: function (v) { return v.ncol > 1; }, c3: function (v) { return v.ncol > 2; }, lag: function (v) { return v.ncol > 0; } } },
+        reveal: { name: "Pixel reveal", main: ["fill", "blocks", "ncol", "c1", "c2", "c3", "gon", "glow", "gr", "dur"], when: { glow: function (v) { return v.gon && v.ncol > 0; }, gr: function (v) { return v.gon && v.ncol > 0; }, gon: function (v) { return v.ncol > 0; }, w: function (v) { return !v.full; }, h: function (v) { return !v.full; }, c1: function (v) { return v.ncol > 0; }, c2: function (v) { return v.ncol > 1; }, c3: function (v) { return v.ncol > 2; }, lag: function (v) { return v.ncol > 0; } } },
         prox: { name: "Proximity", main: ["text", "size", "space", "cf", "cn", "rad", "near"], when: { space: function (v) { return v.el !== 3; }, cols: function (v) { return v.el !== 3; }, rows: function (v) { return v.el !== 3; }, pw: function (v) { return v.path !== 3; }, ph: function (v) { return v.path < 2; }, ps: function (v) { return v.path !== 3; } } },
         three: { name: "3D shapes", main: ["w", "h", "d", "c1", "c2", "vy"], when: { h: function (v) { return v.shape < 2; }, d: function (v) { return v.shape === 0; }, round: function (v) { return v.shape === 0; }, sides: function (v) { return v.shape === 1; }, dots: function (v) { return v.shape === 3; }, ds: function (v) { return v.shape === 3; }, stripes: function (v) { return v.shape === 2; }, edge: function (v) { return v.shape < 2; }, boom: function (v) { return v.shape !== 2; }, shade: function (v) { return v.shape !== 2; } } },
         trans: { name: "Transition", main: ["mode", "blocks", "colmode", "c1", "c2", "c3", "dur"], when: { c2: function (v) { return v.colmode === 1; }, c3: function (v) { return v.colmode === 1; } } },
@@ -176,15 +176,21 @@
         return el("div", "pics", [el("p", "hint", "Drag a card in the preview to move it. Mouse wheel changes its size, Shift + wheel turns it. Up to 16 cards."), el("h2", "", "Arrange all cards like"), arr, el("h2", "", "Card " + (S.sel + 1)), chips, ed]);
     }
 
+    function m0() { return modOf("carousel"); }
     function pathPts() { return AIO_SCHEMA.pathParse(S.vals.path); }
     function pathView() { return AIO_SCHEMA.pathGroup(pathPts(), S.vals); }
     function savePath(a, quiet) { S.vals.path = AIO_SCHEMA.pathStr(a); if (!quiet) { push(["path"]); } }
     function pathEditor() {
         var a = pathPts();
         var kinds = el("div", "seg wide", AIO_SCHEMA.PATHS.map(function (t, k) { return el("button", "", t, function () { S.psel = 0; var c = k === 1 || k === 4; S.vals.closed = c; savePath(AIO_SCHEMA.pathMake(k), true); push(["path", "closed"]); }); }));
+        var reset = el("button", "btn", "Reset path", function () {
+            var base = S.preset >= 0 ? presetVals(m0(), S.preset) : presetVals(m0(), 0);
+            var ids = ["path", "pox", "poy", "psc", "prt", "curve", "closed", "orient", "ang"];
+            ids.forEach(function (k) { S.vals[k] = base[k]; }); S.psel = 0; settings(); push(ids);
+        });
         var add = el("button", "btn", "Add a point", function () { var n = a.length, p = a[n - 1], q = a[n - 2] || p; if (n < 12) { a.push([Math.round((p[0] + (p[0] - q[0]) * 0.8)), Math.round(p[1] + (p[1] - q[1]) * 0.8)]); S.psel = a.length - 1; savePath(a); } });
         var del = el("button", "btn", "Remove last point", function () { if (a.length > 3) { a.pop(); S.psel = Math.min(S.psel, a.length - 1); savePath(a); } });
-        return el("div", "pics", [el("p", "hint", "All cards ride ONE path. Drag the dots here to bend it. After it is in the timeline, move the Path point crosshairs of the controller layer in the comp window, or use the sliders in its Effect Controls."), el("h2", "", "Start from a shape"), kinds, el("div", "row", [add, del])]);
+        return el("div", "pics", [el("p", "hint", "All cards ride ONE path. Drag the dots here to bend it. After it is in the timeline, move the Path point crosshairs of the controller layer in the comp window, or use the sliders in its Effect Controls."), el("h2", "", "Start from a shape"), kinds, el("div", "row", [add, del]), el("div", "row", [reset])]);
     }
     function dragging() {
         var drag = null, tm;

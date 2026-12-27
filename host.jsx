@@ -55,13 +55,14 @@ var AIO_SCHEMA = (function () {
 
 
     // ---- path carousel: cards travel along a smooth line through these points
-    var PATHS = ["Wave", "Circle", "S curve", "Diagonal", "Figure eight"];
+    var PATHS = ["Wave", "Circle", "S curve", "Diagonal", "Figure eight", "3 points"];
     function pathMake(kind) {
         var a = [], k;
         if (kind === 0) { for (k = 0; k < 6; k++) { a.push([-1100 + 440 * k, k % 2 ? 230 : -230]); } }
         else if (kind === 1) { for (k = 0; k < 6; k++) { var an = k / 6 * Math.PI * 2 - Math.PI / 2; a.push([Math.round(Math.cos(an) * 560), Math.round(Math.sin(an) * 300)]); } }
         else if (kind === 2) { a = [[-1100, 300], [-400, 300], [0, 0], [400, -300], [1100, -300]]; }
         else if (kind === 3) { a = [[-1100, 500], [-300, 150], [300, -150], [1100, -500]]; }
+        else if (kind === 5) { a = [[-1100, 220], [0, -220], [1100, 220]]; }
         else { for (k = 0; k < 8; k++) { var t = k / 8 * Math.PI * 2; a.push([Math.round(Math.sin(t) * 700), Math.round(Math.sin(t) * Math.cos(t) * 520)]); } }
         return a;
     }
@@ -177,7 +178,7 @@ var AIO_SCHEMA = (function () {
             L("enter", "Cards come in", 1, ["Pop", "Rise", "Drop", "Spin", "From the left", "From the right"], 0), N("drift", "Float (px)", 1, 0, 100, 0), T("place", "Card positions", 1, "", 1), T("path", "Path", 1, "", 1), N("curve", "Curve smoothness", 1, 0, 2, 1), N("pox", "Move whole path across", 1, -1500, 1500, 0), N("poy", "Move whole path up / down", 1, -1000, 1000, 0), N("psc", "Scale whole path %", 1, 10, 400, 100), N("prt", "Rotate whole path", 1, -180, 180, 0), B("closed", "Closed loop", 1, false), B("orient", "Cards face along the path", 1, true)
           ].concat(timing(0.9, 0.6, 1, 2)),
           presets: [
-            ["Wave flow", { layout: 9, count: 7, cw: 360, ch: 480, rad: 28, path: pp(0), closed: false, orient: true, cs: 100, ang: 0, speed: 0.35, tilt: 0, turn: 0, dur: 0.6, stagger: 0.3, ease: 1, order: 0 }],
+            ["Wave flow", { layout: 9, count: 7, cw: 360, ch: 480, rad: 28, path: pp(5), closed: false, orient: true, cs: 100, ang: 0, speed: 0.35, tilt: 0, turn: 0, dur: 0.6, stagger: 0.3, ease: 1, order: 0 }],
             ["Circle orbit", { layout: 9, count: 8, cw: 320, ch: 420, rad: 24, path: pp(1), closed: true, orient: false, cs: 100, ang: 0, speed: 0.3, tilt: 0, turn: 0, dur: 0.6, stagger: 0.3, ease: 1, order: 0 }],
             ["S-curve stream", { layout: 9, count: 7, cw: 360, ch: 480, rad: 28, path: pp(2), closed: false, orient: true, cs: 100, ang: 0, speed: 0.35, tilt: 0, turn: 0, dur: 0.6, stagger: 0.3, ease: 1, order: 0 }],
             ["Diagonal stream", { layout: 9, count: 6, cw: 380, ch: 500, rad: 24, path: pp(3), closed: false, orient: false, cs: 100, ang: 0, speed: 0.4, tilt: 0, turn: 0, dur: 0.6, stagger: 0.3, ease: 1, order: 0 }],
@@ -203,6 +204,7 @@ var AIO_SCHEMA = (function () {
             KS("c1", "Colour 1", 0, RED), KS("c2", "Colour 2", 0, WINE), KS("c3", "Colour 3", 0, COAL), KS("fill", "Box (no picture)", 0, [0.94, 0.92, 0.88]),
             L("pattern", "Pattern", 1, ["Random", "Left to right", "Right to left", "Top to bottom", "Bottom to top", "Centre out", "Edges in", "Diagonal"], 0),
             I("mix", "Randomness %", 1, 0, 100, 35), N("soft", "Pixel fade", 1, 0, 100, 0),
+            { id: "gon", label: "Glow the colours", sec: 0, type: "bool", def: false, live: false }, N("glow", "Glow strength", 1, 0, 100, 60), N("gr", "Glow size", 1, 0, 300, 50),
             N("dur", "Duration (s)", 2, 0.05, 6, 0.9), N("lag", "Colour lag (s)", 2, 0, 2, 0.25), N("hold", "Hold picture (s)", 2, 0, 10, 1.5),
             L("ease", "Easing", 2, ["Smooth", "Strong", "Linear"], 0), B("out", "Animate out at end", 2, false)
           ],
@@ -212,7 +214,10 @@ var AIO_SCHEMA = (function () {
             ["Big blocks", { pattern: 7, mix: 25, blocks: 10, ncol: 3, soft: 0, dur: 1, lag: 0.18 }],
             ["Centre burst", { pattern: 5, mix: 25, blocks: 40, ncol: 2, soft: 0, dur: 0.9, lag: 0.2 }],
             ["Clean colour bars", { pattern: 1, mix: 0, blocks: 12, ncol: 3, soft: 0, dur: 0.9, lag: 0.15 }],
-            ["Soft pixels", { pattern: 0, mix: 100, blocks: 24, ncol: 0, soft: 40, dur: 1.5, lag: 0.2 }]
+            ["Soft pixels", { pattern: 0, mix: 100, blocks: 24, ncol: 0, soft: 40, dur: 1.5, lag: 0.2 }],
+            ["Glow colour reveal", { pattern: 5, mix: 25, blocks: 22, ncol: 2, soft: 0, dur: 1, lag: 0.22, gon: true, glow: 80, gr: 60, c1: [1, 0.16, 0.3], c2: [0.62, 0.05, 0.2] }],
+            ["Neon sweep", { pattern: 1, mix: 20, blocks: 14, ncol: 3, soft: 0, dur: 1, lag: 0.16, gon: true, glow: 90, gr: 80, c1: [1, 0.5, 0.1], c2: [1, 0.15, 0.25], c3: [0.5, 0.05, 0.3] }],
+            ["Glow pixels", { pattern: 0, mix: 100, blocks: 30, ncol: 2, soft: 0, dur: 1, lag: 0.2, gon: true, glow: 70, gr: 40, c1: [1, 0.2, 0.35], c2: [0.7, 0.08, 0.25] }]
           ] },
 
         { key: "prox", name: "Proximity", pics: true,
@@ -1037,7 +1042,20 @@ var AIO_SCHEMA = (function () {
             setExp(gw.property(2), ctx.head + x("soft") + ".value;");
             // earlier pictures switch off once the next one fully covers them
             setExp(tf(m.l, "Opacity"), body + "var on=P>0" + (m.u < units - 1 ? "&&t<" + (m.u + 1) + "*cyc+D+G*n" : "") + ";\non?100:0;");
+            if (v.gon && m.j < v.ncol) {
+                try { glowFx(m.l, 0, ctx.head + x("gr") + ";", ctx.head + x("glow") + "/100*3;"); } catch (e2) { warnings.push("Could not add the Glow effect."); }
+            }
         }
+    }
+
+    // Glow effect: the three settings are found by name, with the usual positions as a fallback
+    function glowFx(layer, thr, radExp, intExp) {
+        var e = effect(layer, "ADBE Glo2", "Glow"), want = { "Glow Threshold": 2, "Glow Radius": 3, "Glow Intensity": 4 }, got = {}, i, n;
+        for (i = 1; i <= e.numProperties; i++) { n = e.property(i).name; if (want[n] !== undefined) { got[n] = e.property(i); } }
+        var pt = got["Glow Threshold"] || e.property(2), pr = got["Glow Radius"] || e.property(3), pi = got["Glow Intensity"] || e.property(4);
+        if (thr !== null) { pt.setValue(thr); }
+        setExp(pr, radExp); setExp(pi, intExp);
+        return e;
     }
 
     // ---------------------------------------------------------------- 6. proximity
@@ -1306,9 +1324,7 @@ var AIO_SCHEMA = (function () {
         var targets = [bx, tx];
         for (var i = 0; i < targets.length; i++) {
             try {
-                var e = effect(targets[i], "ADBE Glo2", "Glow");
-                setExp(e.property("ADBE Glo2-0002"), P + x("gr") + "*(1+(1-P));");
-                setExp(e.property("ADBE Glo2-0003"), P + "0.3+" + x("glow") + "/100*(0.4+(1-P)*1.6);");
+                glowFx(targets[i], null, P + x("gr") + "*(1+(1-P));", P + "0.3+" + x("glow") + "/100*(0.4+(1-P)*1.6);");
             } catch (e1) { warnings.push("Could not add the Glow effect."); }
         }
     }
@@ -1355,9 +1371,7 @@ var AIO_SCHEMA = (function () {
             setExp(tf(bx, "Scale"), u + "S==2?[s*100,s*100]:[s*100,100];");
             setExp(tf(bx, "Position"), u + "[" + n4(wd.x) + "+(S==1?(u<0.55?-1:1)*" + n4(bw / 2) + "*(1-s):0)," + n4(wd.y) + "+" + n4(wd.h * 0 ) + "];");
             try {
-                var e = effect(bx, "ADBE Glo2", "Glow");
-                setExp(e.property("ADBE Glo2-0002"), ctx.head + "80;");
-                setExp(e.property("ADBE Glo2-0003"), ctx.head + x("glow") + "/100*2;");
+                glowFx(bx, null, ctx.head + "80;", ctx.head + x("glow") + "/100*2;");
             } catch (e1) { warnings.push("Could not add the Glow effect."); }
         }
     }

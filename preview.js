@@ -149,7 +149,7 @@ var Preview = (function () {
                     L9.push({ o: T9([g9.p[0], g9.p[1], 0]), u: T9(rot([v.cw / 2 * s9, 0, 0], 0, 0, rz9)), w: T9(rot([0, v.ch / 2 * s9, 0], 0, 0, rz9)), i: i, a: cl(P9 * 3, 0, 1) * (cl9 ? 1 : Math.min(1, Math.min(u9, 1 - u9) * 14)) });
                 }
                 L9.forEach(function (k) { plane(c, k.o, k.u, k.w, v.cw, v.ch, v.rad, cardFill(v, pics, k.i), k.a); });
-                if (v.showPath) { pts.forEach(function (q, j) { c.beginPath(); c.arc(q[0], q[1], j === v.psel ? 30 : 22, 0, Math.PI * 2); c.fillStyle = j === v.psel ? "#ff5a1f" : "#fff"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#ff5a1f"; c.stroke(); }); }
+                if (v.showPath) { pts.forEach(function (q, j) { c.beginPath(); c.arc(q[0], q[1], j === v.psel ? 30 : 22, 0, Math.PI * 2); c.fillStyle = j === v.psel ? "#ff5a1f" : "#fff"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#ff5a1f"; c.stroke(); }); c.font = "700 34px sans-serif"; c.textAlign = "center"; c.fillStyle = "#fff"; pts.forEach(function (q, j) { var tx = j === 0 ? "START" : j === K - 1 && !cl9 ? "END" : (K % 2 && j === (K - 1) / 2 ? "MIDDLE" : ""); if (tx) { c.fillText(tx, q[0], q[1] - 42); } }); }
                 return;
             }
             if (lay === 8) {
@@ -204,7 +204,11 @@ var Preview = (function () {
                         var x = i % cols, y = Math.floor(i / cols), a = cols > 1 ? x / (cols - 1) : 0, b = rows > 1 ? y / (rows - 1) : 0, ds = Math.hypot(a - 0.5, b - 0.5) / 0.7072, r = rnd(i), z = v.mix / 100, o = [r, a, 1 - a, b, 1 - b, ds, 1 - ds, (a + b) / 2][v.pattern];
                         if ((o + (r - 0.5) * 2 * z + z) / (1 + 2 * z) <= P) { c.rect(-w / 2 + x * bw - 1, -h / 2 + y * bh - 1, bw + 2, bh + 2); }
                     }
-                    if (last && pics[u]) { c.clip(); cover(c, pics[u], -w / 2, -h / 2, w, h); } else { c.fillStyle = css(last ? v.fill : colours[j]); c.fill(); }
+                    if (last && pics[u]) { c.clip(); cover(c, pics[u], -w / 2, -h / 2, w, h); } else {
+                        c.fillStyle = css(last ? v.fill : colours[j]);
+                        if (v.gon && !last && v.glow > 0) { c.shadowColor = css(colours[j]); c.shadowBlur = Math.max(1, v.gr * 0.5 * (c.pxk || 1)); var gp = Math.ceil(v.glow / 40); for (var g = 0; g < gp; g++) { c.fill(); } }
+                        c.fill();
+                    }
                     c.restore();
                 }
             }
