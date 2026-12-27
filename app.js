@@ -148,17 +148,31 @@
     function render() {
         app.textContent = "";
         app.appendChild(el("nav", "rail", railKeys().concat("tools").map(function (k) {
-            var b = el("button", S.key === k ? "on" : "", [icon(k), el("span", "", nm(k))], function () { if (S.key !== k) { choose(k); } });
+            var b = el("button", S.key === k ? "on" : "", [icon(k), el("span", "", nm(k))], function () { if (S.noClick) { return; } if (S.key !== k) { choose(k); } });
             b.setAttribute("aria-pressed", S.key === k); b.setAttribute("title", k === "tools" ? "" : "Drag to move. Double-click to rename.");
             if (k !== "tools") {
-                b.draggable = true;
-                b.ondragstart = function (e) { e.dataTransfer.setData("text/plain", k); e.dataTransfer.effectAllowed = "move"; b.classList.add("drag"); };
-                b.ondragend = function () { b.classList.remove("drag"); };
-                b.ondragover = function (e) { e.preventDefault(); b.classList.add("over"); };
-                b.ondragleave = function () { b.classList.remove("over"); };
-                b.ondrop = function (e) {
-                    e.preventDefault(); var from = e.dataTransfer.getData("text/plain"); if (!from || from === k) { return; }
-                    var a = railKeys().filter(function (q) { return q !== from; }); a.splice(a.indexOf(k), 0, from); lsSet("aio_order", a); render();
+                // moved with the mouse itself: the browser's own drag and drop is not reliable inside After Effects
+                b.setAttribute("data-k", k);
+                b.onpointerdown = function (e) {
+                    if (e.button !== 0) { return; }
+                    var sy = e.clientY, moving = false, over = null;
+                    function mv(ev) {
+                        if (!moving && Math.abs(ev.clientY - sy) < 8) { return; }
+                        moving = true; b.classList.add("drag");
+                        var t = document.elementFromPoint(ev.clientX, ev.clientY), tb = t && t.closest ? t.closest(".rail button[data-k]") : null;
+                        if (over && over !== tb) { over.classList.remove("over"); }
+                        over = tb && tb !== b ? tb : null; if (over) { over.classList.add("over"); }
+                    }
+                    function up() {
+                        document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
+                        b.classList.remove("drag");
+                        if (over) { over.classList.remove("over"); }
+                        if (moving) {
+                            S.noClick = true; setTimeout(function () { S.noClick = false; }, 0);
+                            if (over) { var to = over.getAttribute("data-k"), a = railKeys().filter(function (q) { return q !== k; }); a.splice(a.indexOf(to), 0, k); lsSet("aio_order", a); render(); }
+                        }
+                    }
+                    document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
                 };
                 b.ondblclick = function () { renameBox("Name of this tool", nm(k), k); };
             }
