@@ -45,6 +45,7 @@
         var w = UI[k].when;
         ["fgc", "fgu", "fgs", "fgr"].forEach(function (id) { w[id] = function (v) { return v.fgon; }; });
         ["ftc", "fta"].forEach(function (id) { w[id] = function (v) { return v.ftint; }; });
+        ["fbr", "fbi"].forEach(function (id) { w[id] = function (v) { return v.fbon; }; });
         w.fgc = function (v) { return v.fgon && v.fgu; };
     });
     var isText = function (v) { return v.el === 2 || v.el === 3; }; UI.prox.when.text = isText; UI.prox.when.font = isText;
@@ -649,12 +650,37 @@
     var PAL = ["#ffffff", "#c9ccd6", "#5a5e73", "#14141a", "#f0142b", "#2e5cff", "#1fc7a4", "#7bd63c", "#ffcc33", "#ff8a3d", "#ff5280", "#9a5cff"];
     function hex(c) { return "#" + c.map(function (x) { return ("0" + Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16)).slice(-2); }).join(""); }
     function unhex(h) { var m = /^#?([0-9a-f]{6})$/i.exec(h.trim()); if (!m) { return null; } var n = parseInt(m[1], 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+    function rgb2hsv(c) { var r = c[0], g = c[1], b = c[2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0; if (d) { if (mx === r) { h = ((g - b) / d) % 6; } else if (mx === g) { h = (b - r) / d + 2; } else { h = (r - g) / d + 4; } h *= 60; if (h < 0) { h += 360; } } return [h, mx ? d / mx : 0, mx]; }
+    function hsv2rgb(h, s, v) { var c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c, r = 0, g = 0, b = 0; if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; } return [r + m, g + m, b + m]; }
+    // our own colour picker: a square, a hue bar, a code box, saved colours and (where the browser has it) a pipette
     function colour(now, done) {
-        var inp = el("input"); inp.type = "text"; inp.value = hex(now); inp.setAttribute("aria-label", "Colour code");
-        inp.onchange = function () { var c = unhex(inp.value); if (c) { close(); done(c); } else { toast("Use a code like #F0142B."); } };
-        popup([el("h2", "", "Pick a colour"), el("div", "pal", PAL.map(function (h) { var b = el("button", "", null, function () { close(); done(unhex(h)); }); b.style.background = h; b.setAttribute("aria-label", h); return b; })),
-            inp, el("div", "btns", [el("button", "btn", "More colours", function () { call("pickColor", now).then(function (c) { if (c) { close(); done(c); } }, fail); })])]);
-        layer.querySelector(".btns").style.marginTop = "10px";
+        var hsv = rgb2hsv(now), cur = now.slice(), W = 300, H = 160;
+        var sv = el("canvas", "csv"), hu = el("canvas", "chue"), sw = el("i", "cswatch"), hx = el("input"), hint = el("p", "hint", "");
+        sv.width = W; sv.height = H; hu.width = W; hu.height = 18; hx.type = "text"; hx.setAttribute("aria-label", "Colour code");
+        function paint() {
+            var c = sv.getContext("2d"), g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, "#fff"); g.addColorStop(1, Preview.css(hsv2rgb(hsv[0], 1, 1))); c.fillStyle = g; c.fillRect(0, 0, W, H);
+            g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "#000"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+            c.beginPath(); c.arc(hsv[1] * W, (1 - hsv[2]) * H, 7, 0, 7); c.lineWidth = 2; c.strokeStyle = "#fff"; c.stroke(); c.beginPath(); c.arc(hsv[1] * W, (1 - hsv[2]) * H, 8.5, 0, 7); c.lineWidth = 1; c.strokeStyle = "rgba(0,0,0,.6)"; c.stroke();
+            var h = hu.getContext("2d"), q = h.createLinearGradient(0, 0, W, 0); for (var i = 0; i <= 6; i++) { q.addColorStop(i / 6, Preview.css(hsv2rgb(i * 60, 1, 1))); } h.fillStyle = q; h.fillRect(0, 0, W, 18);
+            var x = hsv[0] / 360 * W; h.fillStyle = "#fff"; h.fillRect(x - 3, 0, 6, 18); h.strokeStyle = "rgba(0,0,0,.6)"; h.strokeRect(x - 3.5, 0.5, 7, 17);
+        }
+        function sync(skipHex) { cur = hsv2rgb(hsv[0], hsv[1], hsv[2]); sw.style.background = Preview.css(cur); if (!skipHex) { hx.value = hex(cur); } paint(); }
+        function setRgb(c) { var old = hsv[0]; hsv = rgb2hsv(c); if (hsv[1] === 0) { hsv[0] = old; } sync(); }
+        function drag(cv, fn) {
+            cv.onpointerdown = function (e) { cv.setPointerCapture(e.pointerId); var go = function (ev) { var r = cv.getBoundingClientRect(); fn(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height))); sync(); }; go(e); cv.onpointermove = go; cv.onpointerup = function () { cv.onpointermove = null; }; e.preventDefault(); };
+        }
+        drag(sv, function (x, y) { hsv[1] = x; hsv[2] = 1 - y; }); drag(hu, function (x) { hsv[0] = x * 359.999; });
+        hx.onchange = function () { var c = unhex(hx.value); if (c) { setRgb(c); } else { toast("Use a code like #F0142B."); } };
+        var recent = lsGet("aio_recent", []);
+        function chips(list, cls) { return el("div", cls, list.map(function (h) { var b = el("button", "", null, function () { setRgb(unhex(h)); }); b.style.background = h; b.setAttribute("aria-label", h); b.title = h; return b; })); }
+        var kids = [el("h2", "", "Pick a colour"), sv, hu, el("div", "chex", [sw, hx]), chips(PAL, "pal")];
+        if (recent.length) { kids.push(el("p", "hint", "Your colours"), chips(recent, "pal")); }
+        var btns = [el("button", "btn", "Use this colour", function () {
+            var h = hex(cur), r = lsGet("aio_recent", []).filter(function (q) { return q !== h; }); r.unshift(h); lsSet("aio_recent", r.slice(0, 12)); close(); done(cur);
+        }), el("button", "btn", "Cancel", close)];
+        if (window.EyeDropper) { btns.splice(1, 0, el("button", "btn", "Pick from screen", function () { try { new window.EyeDropper().open().then(function (r) { var c = unhex(r.sRGBHex); if (c) { setRgb(c); } }, function () {}); } catch (e) { toast("Picking from the screen is not available here.", true); } })); }
+        kids.push(el("div", "btns", btns));
+        popup(kids); layer.querySelector(".box").style.maxWidth = "340px"; layer.querySelector(".btns").style.marginTop = "12px"; sync();
     }
 
     // ------------------------------------------------------------ notice when one of our animations is selected

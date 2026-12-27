@@ -476,6 +476,7 @@ var AIO_SCHEMA = (function () {
             MODULES[q].params.push(
                 { id: "fgon", label: "Extra glow", sec: 3, type: "bool", def: false, live: false }, K("fgc", "Extra glow colour", 3, [1, 0.8, 0.3]), B("fgu", "Use the extra glow colour", 3, false),
                 N("fgs", "Extra glow strength", 3, 0, 300, 100), N("fgr", "Extra glow size", 3, 0, 300, 60),
+                { id: "fbon", label: "Fast box blur", sec: 3, type: "bool", def: false, live: false }, N("fbr", "Blur radius", 3, 0, 200, 12), N("fbi", "Blur passes", 3, 1, 5, 1),
                 { id: "ftint", label: "Colour overlay", sec: 3, type: "bool", def: false, live: false }, K("ftc", "Overlay colour", 3, RED), N("fta", "Overlay amount %", 3, 0, 100, 100));
         }
     })();

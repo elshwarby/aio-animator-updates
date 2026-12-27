@@ -529,6 +529,10 @@ var Preview = (function () {
     function finish(c, cv, v, pw, ph) {
         var k = pw / 1920;
         if (v.ftint) { c.save(); c.globalCompositeOperation = "multiply"; c.globalAlpha = cl(v.fta / 100, 0, 1); c.fillStyle = css(v.ftc); c.fillRect(0, 0, pw, ph); c.restore(); }
+        if (v.fbon && v.fbr > 0) {
+            fin = fin || document.createElement("canvas"); fin.width = pw; fin.height = ph; var t3 = fin.getContext("2d"); t3.drawImage(cv, 0, 0);
+            c.save(); c.filter = "blur(" + Math.max(0.5, v.fbr * 0.25 * k * (0.7 + 0.3 * v.fbi)).toFixed(1) + "px)"; c.drawImage(fin, 0, 0); c.restore();
+        }
         if (v.fgon && v.fgs > 0) {
             fin = fin || document.createElement("canvas"); fin.width = pw; fin.height = ph; var t2 = fin.getContext("2d");
             t2.drawImage(cv, 0, 0);
@@ -545,7 +549,7 @@ var Preview = (function () {
         c.pxk = pw / fr[0]; c.fw = fr[0]; c.fh = fr[1]; c.save(); c.translate(pw / 2, ph / 2); c.scale(c.pxk, c.pxk);
         if (d.zoom) { c.scale(d.zoom, d.zoom); }
         DRAW[d.key](c, d.vals, t, L, d.pics, it.small); c.restore();
-        if (d.vals && (d.vals.fgon || d.vals.ftint)) { finish(c, cv, d.vals, pw, ph); }
+        if (d.vals && (d.vals.fgon || d.vals.ftint || d.vals.fbon)) { finish(c, cv, d.vals, pw, ph); }
     }
     var last = 0;
     function loop(now) {

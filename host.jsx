@@ -476,6 +476,7 @@ var AIO_SCHEMA = (function () {
             MODULES[q].params.push(
                 { id: "fgon", label: "Extra glow", sec: 3, type: "bool", def: false, live: false }, K("fgc", "Extra glow colour", 3, [1, 0.8, 0.3]), B("fgu", "Use the extra glow colour", 3, false),
                 N("fgs", "Extra glow strength", 3, 0, 300, 100), N("fgr", "Extra glow size", 3, 0, 300, 60),
+                { id: "fbon", label: "Fast box blur", sec: 3, type: "bool", def: false, live: false }, N("fbr", "Blur radius", 3, 0, 200, 12), N("fbi", "Blur passes", 3, 1, 5, 1),
                 { id: "ftint", label: "Colour overlay", sec: 3, type: "bool", def: false, live: false }, K("ftc", "Overlay colour", 3, RED), N("fta", "Overlay amount %", 3, 0, 100, 100));
         }
     })();
@@ -1723,7 +1724,7 @@ var AIO_SCHEMA = (function () {
     // glow and colour overlay for every layer a tool made (the same controls in every tool)
     function applyFinish(ctx) {
         var v = ctx.v, x = ctx.x, i, j, L, e, pr, nm;
-        if (!v.fgon && !v.ftint) { return; }
+        if (!v.fgon && !v.ftint && !v.fbon) { return; }
         for (i = 0; i < ctx.members.length; i++) {
             L = ctx.members[i];
             if (L.nullLayer) { continue; }
@@ -1734,6 +1735,14 @@ var AIO_SCHEMA = (function () {
                         pr = e.property(j); nm = pr.name;
                         if (nm === "Map White To") { setExp(pr, ctx.head + x("ftc") + ";"); }
                         else if (nm === "Amount to Tint") { setExp(pr, ctx.head + x("fta") + ";"); }
+                    }
+                }
+                if (v.fbon) {
+                    e = effect(L, "ADBE Box Blur2", "Fast box blur");
+                    for (j = 1; j <= (e.numProperties || 0); j++) {
+                        pr = e.property(j); nm = pr.name;
+                        if (nm === "Blur Radius") { setExp(pr, ctx.head + x("fbr") + ";"); }
+                        else if (nm === "Iterations") { setExp(pr, ctx.head + "Math.round(" + x("fbi") + ");"); }
                     }
                 }
                 if (v.fgon) {

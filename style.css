@@ -152,3 +152,9 @@ input[type=number]{background:var(--field);color:var(--text);border:1px solid tr
 .dzt.drag,.rail button.drag{opacity:.35}
 .dbefore{box-shadow:inset 0 3px 0 var(--red)}.dafter{box-shadow:inset 0 -3px 0 var(--red)}.dinto{outline:2px solid var(--red);outline-offset:-2px;border-radius:7px}
 .dzt.dzs{grid-template-columns:22px 1fr auto}
+.csv,.chue{display:block;width:100%;border-radius:6px;cursor:crosshair;touch-action:none;margin-top:10px}
+.chue{height:18px;cursor:ew-resize}
+.chex{display:flex;align-items:center;gap:10px;margin-top:12px}
+.chex input{flex:1}
+.cswatch{width:34px;height:34px;border-radius:7px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.box .hint{margin-top:10px}
