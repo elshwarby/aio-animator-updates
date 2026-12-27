@@ -296,6 +296,11 @@ var Preview = (function () {
                 });
             });
         },
+        fx: function (c, v, t) {
+            var W = c.fw, H = c.fh; c.fillStyle = "#17171b"; c.fillRect(-W / 2, -H / 2, W, H);
+            c.fillStyle = "#f4f4f6"; c.font = "800 " + Math.round(H * 0.34) + "px Inter, Segoe UI, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Abc", -W * 0.14, 0);
+            c.fillStyle = "#f0142b"; c.beginPath(); c.arc(W * 0.27, 0, H * 0.17, 0, 7); c.fill();
+        },
         boxlay: function (c, v, t) {
             var W = c.fw, H = c.fh, B = Math.max(v.boxt, 0.001), items = [[-W * 0.27, -H * 0.02, W * 0.3, H * 0.5, 0], [W * 0.05, -H * 0.1, W * 0.2, W * 0.2, 1], [W * 0.3, H * 0.06, W * 0.2, H * 0.4, 2]];
             c.fillStyle = "#ecebe9"; c.fillRect(-W / 2, -H / 2, W, H);
@@ -513,6 +518,7 @@ var Preview = (function () {
         if (key === "match") { return 1e6; }
         if (key === "prox") { return 1e6; }
         if (key === "glow") { return v.delay + v.dur * (v.out ? 2 : 1) + 1.4; }
+        if (key === "fx") { return 2; }
         if (key === "boxlay") { return v.delay + 3 * v.stagger + v.boxt + 1.2; }
         if (key === "boxrev") { var wn = String(v.text).split(/\s+/).filter(Boolean).length; return v.delay + wn * v.stagger + v.boxt + 1.2; }
         if (key === "wipe") { return 2 * v.dur + v.hold + 0.7; }
@@ -549,7 +555,8 @@ var Preview = (function () {
         c.pxk = pw / fr[0]; c.fw = fr[0]; c.fh = fr[1]; c.save(); c.translate(pw / 2, ph / 2); c.scale(c.pxk, c.pxk);
         if (d.zoom) { c.scale(d.zoom, d.zoom); }
         DRAW[d.key](c, d.vals, t, L, d.pics, it.small); c.restore();
-        if (d.vals && (d.vals.fgon || d.vals.ftint || d.vals.fbon)) { finish(c, cv, d.vals, pw, ph); }
+        if (d.key === "fx") { var q = d.vals; finish(c, cv, { fgon: q.gon, fgs: q.gs, fgr: q.gr, fgu: q.gu, fgc: q.gcol, fbon: q.bon, fbr: q.br, fbi: q.bi, ftint: q.ton, ftc: q.tc, fta: q.ta }, pw, ph); }
+        else if (d.vals && (d.vals.fgon || d.vals.ftint || d.vals.fbon)) { finish(c, cv, d.vals, pw, ph); }
     }
     var last = 0;
     function loop(now) {

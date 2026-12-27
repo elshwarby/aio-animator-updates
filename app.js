@@ -14,6 +14,7 @@
         three: '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>', tools: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
         trans: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM9 14h6v6H9zM4 14h2v2H4zM18 14h2v2h-2z"/>', echo: '<path d="M6 7h9M8 11h9M10 15h9"/>', marker: '<path d="M4 17h11M6 8h12l-1 5H5z"/>', ticker: '<path d="M5 18V8M10 18V5M15 18v-8M20 18V7"/>',
         glow: '<rect x="6" y="7" width="12" height="10" rx="2"/><path d="M12 2v2M12 20v2M3 12H1M23 12h-2"/>',
+        fx: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
         boxlay: '<rect x="4" y="6" width="16" height="12" rx="1.500"/><path d="M8 10h8v4H8z"/>',
         boxrev: '<rect x="3" y="9" width="8" height="6" rx="1"/><path d="M14 9h7M14 15h5"/>',
         wipe: '<path d="M4 5h4v14H4zM11 5h2v14h-2zM16 5h4v14h-4z"/>', whip: '<path d="M3 8h12M6 12h15M3 16h10"/>',
@@ -39,6 +40,7 @@
         boxrev: { name: "Glow box", main: ["text", "size", "color", "bc", "style", "boxt", "stagger"], when: {} },
         wipe: { name: "Wipe", main: ["mode", "dir", "c1", "dur", "hold"], when: { bar: function (v) { return v.mode === 0; }, count: function (v) { return v.mode === 3 || v.mode === 4; }, slant: function (v) { return v.mode < 2; }, dir: function (v) { return v.mode !== 3; }, hold: function (v) { return v.mode > 0; } } },
         whip: { name: "Whip", main: ["blur", "angle", "zoom", "dur"], when: {} },
+        fx: { name: "Effects", main: ["gon", "gs", "gr", "gu", "gcol", "bon", "br", "bi", "ton", "tc", "ta"], when: { gs: function (v) { return v.gon; }, gr: function (v) { return v.gon; }, gu: function (v) { return v.gon; }, gcol: function (v) { return v.gon && v.gu; }, br: function (v) { return v.bon; }, bi: function (v) { return v.bon; }, tc: function (v) { return v.ton; }, ta: function (v) { return v.ton; } } },
         boxlay: { name: "Glow box (layers)", main: ["bc", "style", "glow", "boxt", "stagger"], when: {} }
     };
     Object.keys(UI).forEach(function (k) {
@@ -48,6 +50,7 @@
         ["fbr", "fbi"].forEach(function (id) { w[id] = function (v) { return v.fbon; }; });
         w.fgc = function (v) { return v.fgon && v.fgu; };
     });
+    UI.fxtext.when.ffx = function () { return false; };
     var isText = function (v) { return v.el === 2 || v.el === 3; }; UI.prox.when.text = isText; UI.prox.when.font = isText;
     ["word", "size", "fonts", "paper", "ink", "hi", "vary", "blur"].forEach(function (k) { UI.match.when[k] = function (v) { return v.mode === 0; }; });
     UI.prox.when.cf = UI.prox.when.cn = function (v) { return v.el !== 4; };
@@ -147,6 +150,61 @@
         var c = lsGet("aio_custom", {}); (c[S.key] = c[S.key] || []).push({ name: name, vals: v }); lsSet("aio_custom", c);
         m.presets.push([name, v]); S.preset = m.presets.length - 1; render(); toast("Saved as a style: " + name);
     }
+    function addCustom(k, name, vals) {
+        var c = lsGet("aio_custom", {}); (c[k] = c[k] || []).push({ name: name, vals: vals }); lsSet("aio_custom", c);
+        var m = modOf(k); m.presets.push([name, vals]); return m.presets.length - 1;
+    }
+    function addFfx() {
+        call("pickFfx").then(function (r) {
+            if (!r || !r.length) { return; }
+            var last = -1; r.forEach(function (f) { last = addCustom("fxtext", f.replace(/^.*\//, "").replace(/\.ffx$/i, ""), { ffx: f, preset: 0 }); });
+            if (S.key !== "fxtext") { choose("fxtext"); }
+            S.preset = last; setMany(copy(modOf("fxtext").presets[last][1])); toast("Added " + r.length + " preset" + (r.length > 1 ? "s" : "") + ". Double-click a name to rename it.");
+        }, fail);
+    }
+    // folders you make yourself: aio_ufold = {tool: [{id, name}]}, aio_fmap = {"tool|style": folder id}
+    function uf(gk) { return lsGet("aio_ufold", {})[gk] || []; }
+    function newFolder(gk, then) {
+        var inp = el("input"); inp.type = "text"; inp.value = "New folder"; inp.setAttribute("aria-label", "Folder name");
+        function ok() { var n = inp.value.replace(/^\s+|\s+$/g, "").slice(0, 40); if (!n) { return; } var o = lsGet("aio_ufold", {}), id = "u" + Date.now(); (o[gk] = o[gk] || []).push({ id: id, name: n }); lsSet("aio_ufold", o); close(); if (then) { then(id); } else { render(); } }
+        inp.onkeydown = function (e) { if (e.key === "Enter") { ok(); } };
+        popup([el("h2", "", "New folder"), inp, el("div", "btns", [el("button", "btn", "Create", ok), el("button", "btn", "Cancel", close)])]);
+        layer.querySelector(".btns").style.marginTop = "10px"; inp.focus(); inp.select();
+    }
+    function moveTo(gk, i) {
+        function put(id) { var m = lsGet("aio_fmap", {}); if (id) { m[gk + "|" + i] = id; } else { delete m[gk + "|" + i]; } lsSet("aio_fmap", m); close(); render(); }
+        var rows = [el("button", "btn", "Main folder", function () { put(""); })].concat(uf(gk).map(function (f) { return el("button", "btn", f.name, function () { put(f.id); }); }));
+        rows.push(el("button", "btn", "+ New folder", function () { newFolder(gk, put); }));
+        popup([el("h2", "", "Move this style to"), el("div", "btns col", rows), el("div", "btns", [el("button", "btn", "Cancel", close)])]);
+    }
+    function dropFolder(gk, id) {
+        var o = lsGet("aio_ufold", {}); o[gk] = (o[gk] || []).filter(function (f) { return f.id !== id; }); lsSet("aio_ufold", o);
+        var m = lsGet("aio_fmap", {}); Object.keys(m).forEach(function (q) { if (m[q] === id) { delete m[q]; } }); lsSet("aio_fmap", m); render();
+    }
+    // every font After Effects can use (scanned once, kept on this computer; "Scan again" after you install fonts)
+    function loadFonts(force) {
+        var c = lsGet("aio_fonts", null);
+        if (c && c.length && !force) { return Promise.resolve(c); }
+        return call("fonts").then(function (r) { lsSet("aio_fonts", r || []); return r || []; });
+    }
+    function fontPicker(title, useFamily, done) {
+        var inp = el("input"), list = el("div", "fontlist"), info = el("p", "hint", "Scanning your fonts..."), all = [], shown = 60;
+        inp.type = "text"; inp.placeholder = "Search the fonts"; inp.setAttribute("aria-label", "Search the fonts");
+        function draw() {
+            var q = inp.value.toLowerCase(), f = all.filter(function (r) { return !q || (r[1] + " " + r[2] + " " + r[0]).toLowerCase().indexOf(q) >= 0; });
+            list.textContent = "";
+            f.slice(0, shown).forEach(function (r) {
+                var b = el("button", "", [el("b", "", r[1] || r[0]), el("em", "", r[2])], function () { close(); done(useFamily ? (r[1] || r[0]) : r[0]); });
+                b.firstChild.style.fontFamily = '"' + (r[1] || r[0]) + '",system-ui'; list.appendChild(b);
+            });
+            if (f.length > shown) { list.appendChild(el("button", "more", "Show more (" + (f.length - shown) + ")", function () { shown += 80; draw(); })); }
+            info.textContent = all.length ? f.length + " of " + all.length + " fonts" : "No fonts found.";
+        }
+        inp.oninput = function () { shown = 60; draw(); };
+        function scan(force) { info.textContent = "Scanning your fonts..."; loadFonts(force).then(function (r) { all = r.slice().sort(function (a, b) { return (a[1] + a[2]).localeCompare(b[1] + b[2]); }); draw(); }, function (e) { info.textContent = "Could not scan: " + (e && e.message || e); }); }
+        popup([el("h2", "", title), inp, info, list, el("div", "btns", [el("button", "btn", "Scan again", function () { scan(true); }), el("button", "btn", "Cancel", close)])]);
+        layer.querySelector(".box").style.maxWidth = "420px"; layer.querySelector(".btns").style.marginTop = "10px"; inp.focus(); scan(false);
+    }
     function dropStyle(k, i) {
         var c = lsGet("aio_custom", {}), j = i - BASEN[k]; if (c[k] && c[k][j]) { c[k][j].del = true; lsSet("aio_custom", c); }
         var h = lsGet("aio_hide", {}); h[k + "|" + i] = 1; lsSet("aio_hide", h);
@@ -187,7 +245,8 @@
         var fcus = el("input"); fcus.type = "text"; fcus.placeholder = "or type any font name"; fcus.value = fonts.indexOf(d.font || "") < 0 ? d.font : "";
         fsel.onchange = function () { d.font = fsel.value; fcus.value = ""; save(); };
         fcus.onchange = function () { d.font = fcus.value.replace(/^\s+|\s+$/g, ""); save(); render(); };
-        var look = sec("Text and shape", [el("div", "dzrow", [el("label", "", "Font"), fsel, fcus]),
+        var fbtn = el("button", "btn", "All my fonts", function () { fontPicker("Panel font", true, function (f) { d.font = f; save(); render(); }); });
+        var look = sec("Text and shape", [el("div", "dzrow", [el("label", "", "Font"), fsel, fcus, fbtn]),
             num("Panel size", 70, 160, d.zoom || 100, 100, function (v) { d.zoom = v; save(); }, "%"),
             num("Roundness", 0, 24, d.rad === undefined || d.rad === "" ? 6 : d.rad, 6, function (v) { d.rad = v; save(); }, " px")]);
 
@@ -227,7 +286,7 @@
         var stylesSec = sec("Styles", [el("div", "dzrow", [el("label", "", "Tool"), ssel]), el("p", "hint", "Untick to hide a style. Styles you saved can be deleted. To make a new one, set up any tool and press Save as style.")].concat(srows));
 
         var reset = el("button", "btn", "Reset the whole design", function () {
-            ["aio_design", "aio_order", "aio_names", "aio_icons", "aio_nest", "aio_hidden_tools", "aio_hide", "aio_fxfolder"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+            ["aio_design", "aio_order", "aio_names", "aio_icons", "aio_nest", "aio_hidden_tools", "aio_hide", "aio_fxfolder", "aio_ufold", "aio_fmap"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
             applyDesign(); render(); toast("Everything is back to the original look.");
         });
         return el("main", "design", [el("h1", "", "Design"), el("p", "hint", "Everything here changes only this panel and is kept on this computer."), cols, look, toolsSec, stylesSec, reset]);
@@ -324,7 +383,9 @@
                     S.preset = i; if (tools) { render(); } else { setMany(copy(p[1])); }
                 });
                 pb.setAttribute("title", "Double-click to rename"); pb.ondblclick = function () { renameBox("Name of this style", pn(gk, i, p[0]), gk + "|" + i); };
-                return pb;
+                if (gk === "tools") { return pb; }
+                var mv = el("button", "mv", [icon("folder")], function () { moveTo(gk, i); }); mv.setAttribute("title", "Move to a folder"); mv.setAttribute("aria-label", "Move to a folder");
+                var w = el("div", "iw", [pb, mv]); w.fid = lsGet("aio_fmap", {})[gk + "|" + i] || ""; return w;
             });
         }
         var list = el("div", "items");
@@ -334,14 +395,25 @@
             // folders: click to fold, pencil to give the folder your own name
             S.shut = S.shut || {};
             groups.forEach(function (gk) {
-                var kids = itemsOf(gk).filter(function (b) { return b; }), open = !S.shut[gk], fn = folderName(gk);
+                var all = itemsOf(gk).filter(function (b) { return b; }), mine = uf(gk), ids = mine.map(function (f) { return f.id; });
+                var main = all.filter(function (b) { return ids.indexOf(b.fid) < 0; }), open = !S.shut[gk], fn = folderName(gk);
                 list.appendChild(el("div", "folder" + (open ? " open" : ""), [
-                    el("button", "fhead", [icon("folder"), el("b", "", fn), el("em", "", String(kids.length))], function () { S.shut[gk] = open; render(); }),
+                    el("button", "fhead", [icon("folder"), el("b", "", fn), el("em", "", String(main.length))], function () { S.shut[gk] = open; render(); }),
                     el("button", "fedit", [icon("pen")], function () { renameBox("Folder name", fn, "f|" + gk); })]));
-                var grid = el("div", "fgrid", kids); if (!open) { grid.style.display = "none"; } list.appendChild(grid);
+                var grid = el("div", "fgrid", main); if (!open) { grid.style.display = "none"; } list.appendChild(grid);
+                mine.forEach(function (f) {
+                    var kids = all.filter(function (b) { return b.fid === f.id; }), k = gk + "|" + f.id, op = !S.shut[k], nmv = lsGet("aio_names", {})["f|" + f.id] || f.name;
+                    list.appendChild(el("div", "folder" + (op ? " open" : ""), [
+                        el("button", "fhead", [icon("folder"), el("b", "", nmv), el("em", "", String(kids.length))], function () { S.shut[k] = op; render(); }),
+                        el("button", "fedit", [icon("pen")], function () { renameBox("Folder name", nmv, "f|" + f.id); }),
+                        el("button", "fedit", "\u00d7", function () { dropFolder(gk, f.id); })]));
+                    var g2 = el("div", "fgrid", kids); if (!op) { g2.style.display = "none"; } list.appendChild(g2);
+                });
             });
         }
-        app.appendChild(el("section", "list", [el("h2", "", nm(LK)), list]));
+        var tb = tools ? [] : [el("button", "btn", [icon("folder"), "New folder"], function () { newFolder(LK); })];
+        if (S.key === "fxtext") { tb.push(el("button", "btn", "Add .ffx preset", addFfx)); }
+        app.appendChild(el("section", "list", [el("h2", "", nm(LK))].concat(tb.length ? [el("div", "ltools", tb)] : [], [list])));
 
         var set = el("section", "set"); set.id = "set";
         big = canvas(function () { var fr = !tools && S.key === "carousel" && S.vals.layout === 8, pa = !tools && S.key === "carousel" && S.vals.layout === 9; return tools ? { key: "tool", vals: { i: S.preset }, pics: [] } : { key: S.key, vals: fr ? Object.assign({}, S.vals, { sel: S.sel }) : pa ? Object.assign({}, S.vals, { showPath: true, psel: S.psel }) : S.vals, pics: images(), frame: S.frame, still: fr && performance.now() < S.editUntil }; });
@@ -464,6 +536,7 @@
         }
         if (m.pics && !(S.key === "typer" && (S.vals.cur < 3 || S.vals.cur === 5)) && !(S.key === "match" && S.vals.mode === 0) && !(S.key === "prox" && S.vals.el !== 4) && !(S.key === "three" && (S.vals.shape === 1 || S.vals.shape === 3))) { box.appendChild(picBox()); }
         if (S.key === "captions") { box.appendChild(subsBox()); }
+        if (S.key === "fx" && !S.rig) { box.appendChild(el("p", "hint", "Choose the look, then select the layers in the After Effects timeline and press Add to timeline. The effects go on those layers and stay editable here or in Effect Controls.")); }
         if (S.key === "boxlay" && !S.rig) { box.appendChild(el("p", "hint", "Select the layers in the After Effects timeline first (shapes, pictures, comps, text). Each one gets a box of its size that is replaced by the layer.")); }
         if (S.key === "carousel" && S.vals.layout === 8) { box.appendChild(cardEditor()); }
         if (S.key === "carousel" && S.vals.layout === 9) { box.appendChild(pathEditor()); }
@@ -513,7 +586,13 @@
                 clearTimeout(tm); if (c.value) { tm = setTimeout(function () { push([p.id], true); }, 700); }
             };
         }
-        r.appendChild(c); return r;
+        r.appendChild(c);
+        if (p.type === "text" && p.id === "font") {
+            c.classList.remove("wide"); c.style.gridColumn = "2/3";
+            r.appendChild(el("button", "btn fbrowse", "All", function () { fontPicker("Choose a font", false, function (f) { c.value = f; v[p.id] = f; push([p.id], true); }); }));
+            r.lastChild.setAttribute("title", "Choose from every installed font");
+        }
+        return r;
     }
     function curve(i) {
         var d = "", k; for (k = 0; k <= 24; k++) { d += (k ? "L" : "M") + (3 + k * 1.2).toFixed(1) + " " + (20 - Preview.ease(i, k / 24) * 13).toFixed(1); }

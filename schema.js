@@ -117,9 +117,9 @@ var AIO_SCHEMA = (function () {
           params: [
             T("text", "Text", 0, "Your text here", 3), T("font", "Font (PostScript)", 0, ""),
             I("size", "Font size", 0, 10, 500, 140), KS("color", "Colour", 0, WHITE),
-            L("align", "Align", 0, ["Left", "Centre", "Right"], 1), L("preset", "Animation", 0, FFX_NAMES, 0)
+            L("align", "Align", 0, ["Left", "Centre", "Right"], 1), L("preset", "Animation", 0, FFX_NAMES, 0), T("ffx", "Own preset file", 0, "")
           ],
-          presets: (function () { var a = [], i; for (i = 0; i < FFX_NAMES.length; i++) { a.push([FFX_NAMES[i], { preset: i }]); } return a; })() },
+          presets: (function () { var a = [], i; for (i = 0; i < FFX_NAMES.length; i++) { a.push([FFX_NAMES[i], { preset: i, ffx: "" }]); } return a; })() },
 
         { key: "typer", name: "Typewriter", pics: true,
           params: [
@@ -419,6 +419,20 @@ var AIO_SCHEMA = (function () {
             ["Shaky flash", { dur: 0.3, blur: 120, angle: 45, zoom: 40, shake: 90, flash: 70, sharp: 2.5 }],
             ["Vertical whip", { dur: 0.35, blur: 300, angle: 0, zoom: 10, shake: 10, flash: 10, sharp: 1.5 }]
           ] },
+        { key: "fx", name: "Effects",
+          params: [
+            B("gon", "Glow", 0, true), N("gs", "Glow strength", 0, 0, 300, 100), N("gr", "Glow size", 0, 0, 300, 60), B("gu", "Use a glow colour", 0, false), K("gcol", "Glow colour", 0, [1, 0.8, 0.3]),
+            B("bon", "Fast box blur", 0, false), N("br", "Blur radius", 0, 0, 200, 12), N("bi", "Blur passes", 0, 1, 5, 1),
+            B("ton", "Colour overlay", 0, false), K("tc", "Overlay colour", 0, RED), N("ta", "Overlay amount %", 0, 0, 100, 100)
+          ],
+          presets: [
+            ["Soft glow", { gon: true, gs: 80, gr: 50, gu: false, bon: false, ton: false }],
+            ["Neon", { gon: true, gs: 220, gr: 120, gu: true, gcol: [1, 0.15, 0.3], bon: false, ton: false }],
+            ["Blur only", { gon: false, bon: true, br: 18, bi: 2, ton: false }],
+            ["Dreamy", { gon: true, gs: 120, gr: 90, gu: false, bon: true, br: 8, bi: 2, ton: false }],
+            ["Red wash", { gon: false, bon: false, ton: true, tc: [0.94, 0.08, 0.17], ta: 70 }],
+            ["Warm glow", { gon: true, gs: 140, gr: 80, gu: true, gcol: [1, 0.7, 0.2], bon: false, ton: true, tc: [1, 0.6, 0.2], ta: 25 }]
+          ] },
         { key: "boxlay", name: "Glow box (layers)",
           params: [
             K("bc", "Box colour", 0, [0.03, 0.03, 0.04]), I("padx", "Box space sideways", 0, 0, 300, 14), I("pady", "Box space up and down", 0, 0, 300, 10),
@@ -472,6 +486,7 @@ var AIO_SCHEMA = (function () {
     // every tool also gets a glow and a colour overlay (added to the layers it makes)
     (function () {
         for (var q = 0; q < MODULES.length; q++) {
+            if (MODULES[q].key === "fx") { continue; }
             MODULES[q].params.push(
                 { id: "fgon", label: "Extra glow", sec: 3, type: "bool", def: false, live: false }, K("fgc", "Extra glow colour", 3, [1, 0.8, 0.3]), B("fgu", "Use the extra glow colour", 3, false),
                 N("fgs", "Extra glow strength", 3, 0, 300, 100), N("fgr", "Extra glow size", 3, 0, 300, 60),

@@ -117,9 +117,9 @@ var AIO_SCHEMA = (function () {
           params: [
             T("text", "Text", 0, "Your text here", 3), T("font", "Font (PostScript)", 0, ""),
             I("size", "Font size", 0, 10, 500, 140), KS("color", "Colour", 0, WHITE),
-            L("align", "Align", 0, ["Left", "Centre", "Right"], 1), L("preset", "Animation", 0, FFX_NAMES, 0)
+            L("align", "Align", 0, ["Left", "Centre", "Right"], 1), L("preset", "Animation", 0, FFX_NAMES, 0), T("ffx", "Own preset file", 0, "")
           ],
-          presets: (function () { var a = [], i; for (i = 0; i < FFX_NAMES.length; i++) { a.push([FFX_NAMES[i], { preset: i }]); } return a; })() },
+          presets: (function () { var a = [], i; for (i = 0; i < FFX_NAMES.length; i++) { a.push([FFX_NAMES[i], { preset: i, ffx: "" }]); } return a; })() },
 
         { key: "typer", name: "Typewriter", pics: true,
           params: [
@@ -419,6 +419,20 @@ var AIO_SCHEMA = (function () {
             ["Shaky flash", { dur: 0.3, blur: 120, angle: 45, zoom: 40, shake: 90, flash: 70, sharp: 2.5 }],
             ["Vertical whip", { dur: 0.35, blur: 300, angle: 0, zoom: 10, shake: 10, flash: 10, sharp: 1.5 }]
           ] },
+        { key: "fx", name: "Effects",
+          params: [
+            B("gon", "Glow", 0, true), N("gs", "Glow strength", 0, 0, 300, 100), N("gr", "Glow size", 0, 0, 300, 60), B("gu", "Use a glow colour", 0, false), K("gcol", "Glow colour", 0, [1, 0.8, 0.3]),
+            B("bon", "Fast box blur", 0, false), N("br", "Blur radius", 0, 0, 200, 12), N("bi", "Blur passes", 0, 1, 5, 1),
+            B("ton", "Colour overlay", 0, false), K("tc", "Overlay colour", 0, RED), N("ta", "Overlay amount %", 0, 0, 100, 100)
+          ],
+          presets: [
+            ["Soft glow", { gon: true, gs: 80, gr: 50, gu: false, bon: false, ton: false }],
+            ["Neon", { gon: true, gs: 220, gr: 120, gu: true, gcol: [1, 0.15, 0.3], bon: false, ton: false }],
+            ["Blur only", { gon: false, bon: true, br: 18, bi: 2, ton: false }],
+            ["Dreamy", { gon: true, gs: 120, gr: 90, gu: false, bon: true, br: 8, bi: 2, ton: false }],
+            ["Red wash", { gon: false, bon: false, ton: true, tc: [0.94, 0.08, 0.17], ta: 70 }],
+            ["Warm glow", { gon: true, gs: 140, gr: 80, gu: true, gcol: [1, 0.7, 0.2], bon: false, ton: true, tc: [1, 0.6, 0.2], ta: 25 }]
+          ] },
         { key: "boxlay", name: "Glow box (layers)",
           params: [
             K("bc", "Box colour", 0, [0.03, 0.03, 0.04]), I("padx", "Box space sideways", 0, 0, 300, 14), I("pady", "Box space up and down", 0, 0, 300, 10),
@@ -472,6 +486,7 @@ var AIO_SCHEMA = (function () {
     // every tool also gets a glow and a colour overlay (added to the layers it makes)
     (function () {
         for (var q = 0; q < MODULES.length; q++) {
+            if (MODULES[q].key === "fx") { continue; }
             MODULES[q].params.push(
                 { id: "fgon", label: "Extra glow", sec: 3, type: "bool", def: false, live: false }, K("fgc", "Extra glow colour", 3, [1, 0.8, 0.3]), B("fgu", "Use the extra glow colour", 3, false),
                 N("fgs", "Extra glow strength", 3, 0, 300, 100), N("fgr", "Extra glow size", 3, 0, 300, 60),
@@ -780,8 +795,8 @@ var AIO_SCHEMA = (function () {
         if (!/\S/.test(str)) { throw say("Type some text first."); }
         var dir = $.global.AIO_PRESET_DIR;
         if (!dir) { throw say("The panel did not tell After Effects where the presets are. Restart After Effects."); }
-        var file = new File(dir + "/" + ctx.m.files[v.preset]);
-        if (!file.exists) { throw say("Preset file not found: " + ctx.m.files[v.preset]); }
+        var file = v.ffx ? new File(v.ffx) : new File(dir + "/" + ctx.m.files[v.preset]);
+        if (!file.exists) { throw say("Preset file not found: " + (v.ffx || ctx.m.files[v.preset])); }
         var l = addText(ctx, str, { size: v.size, color: v.color, align: v.align, font: v.font, doc: v.font ? null : ctx.oldDoc });
         var r = l.sourceRectAtTime(0, false);
         ctx.add(l, "Text");
@@ -1756,6 +1771,50 @@ var AIO_SCHEMA = (function () {
         }
     }
 
+    // ---------------------------------------------------------------- effects on the layers you selected (glow, blur, colour)
+    var FXTAG = " (AIO ";
+    function fxName(base, id) { return base + FXTAG + id + ")"; }
+    function fxTargets(comp, id) {
+        var o = [], i, l, e;
+        for (i = 1; i <= comp.numLayers; i++) {
+            l = comp.layer(i);
+            try { e = l.property("ADBE Effect Parade"); if (e && e.property(fxName("Glow", id))) { o.push(l); } else if (e && (e.property(fxName("Fast box blur", id)) || e.property(fxName("Colour overlay", id)))) { o.push(l); } } catch (x1) {}
+        }
+        return o;
+    }
+    function clearFx(comp, id) {
+        var t = fxTargets(comp, id), i, j, names = ["Glow", "Fast box blur", "Colour overlay"];
+        for (i = 0; i < t.length; i++) {
+            for (j = 0; j < names.length; j++) { try { var e = t[i].property("ADBE Effect Parade").property(fxName(names[j], id)); if (e) { e.remove(); } } catch (x2) {} }
+        }
+    }
+    function buildFx(ctx) {
+        var x = ctx.x, T = ctx.targets || [], i, j, L, e, pr, nm, h = ctx.head;
+        if (!T.length) { throw say("Select the layers you want the effect on in the timeline first, then press Add to timeline."); }
+        for (i = 0; i < T.length; i++) {
+            L = T[i];
+            e = effect(L, "ADBE Tint", fxName("Colour overlay", ctx.id));
+            for (j = 1; j <= (e.numProperties || 0); j++) {
+                pr = e.property(j); nm = pr.name;
+                if (nm === "Map White To") { setExp(pr, h + x("tc") + ";"); }
+                else if (nm === "Amount to Tint") { setExp(pr, h + "(" + x("ton") + ">0.5)?" + x("ta") + ":0;"); }
+            }
+            e = effect(L, "ADBE Box Blur2", fxName("Fast box blur", ctx.id));
+            for (j = 1; j <= (e.numProperties || 0); j++) {
+                pr = e.property(j); nm = pr.name;
+                if (nm === "Blur Radius") { setExp(pr, h + "(" + x("bon") + ">0.5)?" + x("br") + ":0;"); }
+                else if (nm === "Iterations") { setExp(pr, h + "Math.round(" + x("bi") + ");"); }
+            }
+            e = glowFx(L, null, h + x("gr") + ";", h + "(" + x("gon") + ">0.5)?" + x("gs") + "/100*3:0;");
+            e.name = fxName("Glow", ctx.id);
+            for (j = 1; j <= (e.numProperties || 0); j++) {
+                pr = e.property(j); nm = pr.name;
+                if (nm === "Glow Colors") { setExp(pr, h + "(" + x("gu") + ">0.5)?2:1;"); }
+                else if (nm === "Color A" || nm === "Color B") { setExp(pr, h + x("gcol") + ";"); }
+            }
+        }
+    }
+
     function buildRig(comp, mi, vals, pics, id) {
         var m = MODULES[mi], isNew = !id, ctrl = isNew ? null : findCtrl(comp, id), i, p, targets = null;
         if (m.key === "boxlay") {
@@ -1763,6 +1822,12 @@ var AIO_SCHEMA = (function () {
             if (isNew) { for (i = 0; i < comp.selectedLayers.length; i++) { if (comp.selectedLayers[i].comment.indexOf("AIO") !== 0) { targets.push(comp.selectedLayers[i]); } } }
             else { targets = boxTargets(comp, id); }
             if (!targets.length) { throw say("Select the layers you want to reveal in the timeline first, then press Add to timeline."); }
+        }
+        if (m.key === "fx") {
+            targets = [];
+            if (isNew) { for (i = 0; i < comp.selectedLayers.length; i++) { if (comp.selectedLayers[i].comment.indexOf("AIO") !== 0) { targets.push(comp.selectedLayers[i]); } } }
+            else { targets = fxTargets(comp, id); }
+            if (!targets.length) { throw say("Select the layers you want the effect on in the timeline first, then press Add to timeline."); }
         }
         var time = comp.time;
         // check first: a rebuild clears the old layers, so it must not start if it cannot finish
@@ -1790,9 +1855,9 @@ var AIO_SCHEMA = (function () {
         for (i = 0; i < m.params.length; i++) { p = m.params[i]; if (p.live && (isNew || !ctlEffect(ctrl, p.label))) { setCtl(ctrl, p.label, p.type, vals[p.id], comp); } }
         var ctx = makeCtx(comp, ctrl, m, vals, pics, id);
         ctx.targets = targets;
-        if (!isNew) { rememberOld(comp, id, ctx); clearRig(comp, id, {}); clearCards(id, {}); }
+        if (!isNew) { rememberOld(comp, id, ctx); clearRig(comp, id, {}); clearCards(id, {}); if (m.key === "fx") { clearFx(comp, id); } }
         try { BUILD[m.key](ctx); applyFinish(ctx); }
-        catch (e) { if (isNew) { if (m.key === "boxlay") { clearBoxTargets(comp, id); } clearRig(comp, id, {}); clearCards(id, {}); ctrl.remove(); } throw e; }
+        catch (e) { if (isNew) { if (m.key === "boxlay") { clearBoxTargets(comp, id); } if (m.key === "fx") { clearFx(comp, id); } clearRig(comp, id, {}); clearCards(id, {}); ctrl.remove(); } throw e; }
         for (i = 1; i <= comp.numLayers; i++) { comp.layer(i).selected = false; }
         ctrl.selected = true;
         comp.time = time;
@@ -1858,7 +1923,7 @@ var AIO_SCHEMA = (function () {
     ];
 
     // ---------------------------------------------------------------- bridge to the panel page
-    var BUILD = { text: buildText, fxtext: buildFxText, typer: buildTyper, captions: buildCaptions, grid: buildGrid, match: buildMatch, carousel: buildCarousel, reveal: buildReveal, prox: buildProx, three: build3D, trans: buildTrans, echo: buildEcho, marker: buildMarker, ticker: buildTicker, glow: buildGlow, boxrev: buildBoxRev, wipe: buildWipe, whip: buildWhip, boxlay: buildBoxLay };
+    var BUILD = { fx: buildFx, text: buildText, fxtext: buildFxText, typer: buildTyper, captions: buildCaptions, grid: buildGrid, match: buildMatch, carousel: buildCarousel, reveal: buildReveal, prox: buildProx, three: build3D, trans: buildTrans, echo: buildEcho, marker: buildMarker, ticker: buildTicker, glow: buildGlow, boxrev: buildBoxRev, wipe: buildWipe, whip: buildWhip, boxlay: buildBoxLay };
 
     function json(v) {
         if (v === null || v === undefined) { return "null"; }
@@ -1937,7 +2002,7 @@ var AIO_SCHEMA = (function () {
         focus: api("", function (id, n) { var r = rigById(id); return r ? readFocus(r.ctrl, MODULES[moduleIndex("match")], n) : { gone: true }; }),
         remove: api("Delete animation", function (id) {
             var r = rigById(id); if (!r) { return { gone: true }; }
-            clearBoxTargets(r.comp, id); clearRig(r.comp, id, {}); clearCards(id, {}); r.ctrl.locked = false; r.ctrl.remove(); return true;
+            clearBoxTargets(r.comp, id); clearFx(r.comp, id); clearRig(r.comp, id, {}); clearCards(id, {}); r.ctrl.locked = false; r.ctrl.remove(); return true;
         }),
         importPics: api("Import pictures", function () {
             var files = File.openDialog("Choose pictures or videos", undefined, true), ids = [];
@@ -1955,6 +2020,31 @@ var AIO_SCHEMA = (function () {
             return describePics(ids);
         }),
         tool: api("Tool", function (i) { TOOLS[i][1](); return true; }),
+        fonts: api("", function () {
+            var out = [], i, j, a, g, f, fl, nm;
+            try {
+                a = app.fonts.allFonts;
+                for (i = 0; i < a.length; i++) {
+                    g = a[i]; if (g.length === undefined) { g = [g]; }
+                    for (j = 0; j < g.length; j++) { f = g[j]; out.push([String(f.postScriptName || f.name), String(f.family || f.familyName || ""), String(f.style || f.styleName || "")]); }
+                }
+            } catch (e1) { out = []; }
+            if (!out.length) {
+                try {
+                    fl = new Folder("C:/Windows/Fonts").getFiles();
+                    for (i = 0; i < fl.length; i++) { nm = decodeURI(fl[i].name); if (/\.(ttf|otf|ttc)$/i.test(nm)) { nm = nm.replace(/\.[^.]*$/, ""); out.push([nm, nm, ""]); } }
+                } catch (e2) {}
+                if (out.length) { warnings.push("This After Effects cannot list its fonts, so the font files in Windows were listed. Names may need a small fix."); }
+            }
+            return out;
+        }),
+        pickFfx: api("", function () {
+            var f = File.openDialog("Choose animation presets (.ffx)", "Presets:*.ffx", true), o = [], i;
+            if (!f) { return []; }
+            if (f.length === undefined) { f = [f]; }
+            for (i = 0; i < f.length; i++) { o.push(f[i].fsName.replace(/\\/g, "/")); }
+            return o;
+        }),
         pickColor: api("", function (c) {
             var n = $.colorPicker((Math.round(c[0] * 255) << 16) | (Math.round(c[1] * 255) << 8) | Math.round(c[2] * 255));
             return n < 0 ? null : [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
