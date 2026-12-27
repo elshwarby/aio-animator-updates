@@ -455,6 +455,7 @@ var Preview = (function () {
     function length(key, v, pics) {
         if (key === "tool") { return vlen(v.i); }
         if (key === "captions") { var q = chunksOf(v); return q.length ? Math.max(1, Math.min(12, q[q.length - 1].e - (v.at === undefined ? q[0].s : v.at)) + 0.3) : 1; }
+        if (key === "fxtext") { var fk = FXLOOK[v.preset] || FXLOOK[0]; return (fk.d || 0.6) + (fk.s || 0.8) + 1.6; }
         if (key === "match") { return 1e6; }
         if (key === "prox") { return 1e6; }
         if (key === "glow") { return v.delay + v.dur * (v.out ? 2 : 1) + 1.4; }
