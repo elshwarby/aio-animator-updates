@@ -126,7 +126,7 @@ var AIO_SCHEMA = (function () {
             T("text", "Text", 0, "Typed by hand", 3), T("font", "Font (PostScript)", 0, ""),
             I("size", "Font size", 0, 10, 500, 140), KS("color", "Colour", 0, WHITE),
             L("align", "Align", 0, ["Left", "Centre", "Right"], 1),
-            L("cur", "Cursor", 0, ["Line", "Block", "Underscore", "Picture", "3D"], 0), KS("curc", "Cursor colour", 0, RED), N("curs", "Cursor size %", 0, 10, 400, 100),
+            L("cur", "Cursor", 0, ["Line", "Block", "Underscore", "Picture", "3D", "Shape"], 0), L("shape", "Shape", 0, ["Circle", "Square", "Rounded square", "Triangle", "Diamond", "Pentagon", "Hexagon", "Star", "Ring", "Plus"], 0), KS("curc", "Cursor colour", 0, RED), N("curs", "Cursor size %", 0, 10, 400, 100),
             N("cps", "Letters per second", 1, 1, 60, 14), N("crx", "Cursor tilt X", 1, -360, 360, 0), N("cry", "Cursor turn Y", 1, -360, 360, 0), N("crz", "Cursor rotate Z", 1, -360, 360, 0), N("cspin", "Cursor spin (deg/s)", 1, -720, 720, 0), N("curx", "Cursor X", 1, -300, 300, 0), N("cury", "Cursor Y", 1, -300, 300, 0),
             B("blink", "Blink when waiting", 1, true), B("hide", "Hide cursor at the end", 1, false), N("delay", "Start delay (s)", 2, 0, 10, 0),
             { id: "gon", label: "Glow while typing", sec: 0, type: "bool", def: false, live: false }, K("gc", "Glow colour", 0, [0.2, 0.85, 1]),
@@ -140,6 +140,8 @@ var AIO_SCHEMA = (function () {
             ["Fast line", { cur: 0, cps: 32, curs: 100, blink: false, hide: true }],
             ["Picture cursor", { cur: 3, cps: 10, curs: 120, blink: false, hide: false }],
             ["3D cursor", { cur: 4, cps: 10, curs: 120, blink: false, hide: false, cspin: 90 }],
+            ["Shape cursor", { cur: 5, shape: 0, cps: 12, curs: 100, blink: false, hide: false }],
+            ["Star cursor", { cur: 5, shape: 7, cps: 12, curs: 120, blink: false, hide: false, cspin: 120 }],
             ["Glow type", { cur: 0, cps: 14, curs: 100, blink: false, hide: false, gon: true, gc: [0.2, 0.85, 1], gs: 100, gr: 60, gt: 0.6, gend: false }],
             ["Neon until the end", { cur: 1, cps: 10, curs: 100, blink: false, hide: true, gon: true, gc: [1, 0.2, 0.6], gs: 140, gr: 80, gt: 1.2, gend: true }]
           ] },
@@ -782,7 +784,7 @@ var AIO_SCHEMA = (function () {
         var v = ctx.v, x = ctx.x, str = String(v.text).replace(/\r\n|\n/g, "\r");
         if (!/\S/.test(str)) { throw say("Type some text first."); }
         if (str.length > 400) { throw say("Typewriter text can be 400 letters at most."); }
-        if (v.cur >= 3 && !ctx.srcs.length) { throw say(v.cur === 4 ? "Add the 3D model for the cursor first (a picture or video render of it, or a comp)." : "Add a picture for the cursor first."); }
+        if ((v.cur === 3 || v.cur === 4) && !ctx.srcs.length) { throw say(v.cur === 4 ? "Add the 3D model for the cursor first (a picture or video render of it, or a comp)." : "Add a picture for the cursor first."); }
         var lines = str.split("\r"), i, k, size = v.size, lead = size * 1.2;
         // widths come from After Effects itself: the text up to each letter is measured once
         var probe = addText(ctx, "x", { size: size, color: v.color, align: 0, font: v.font, doc: v.font ? null : ctx.oldDoc }), sp = probe.property("ADBE Text Properties").property("ADBE Text Document");
@@ -821,17 +823,42 @@ var AIO_SCHEMA = (function () {
             try { glowFx(gl, 0, ctx.head + x("gr") + ";", ctx.head + x("gs") + "/100*3;"); } catch (eg) { warnings.push("Could not add the Glow effect."); }
         }
         var ch = size * 0.95, cw = v.cur === 0 ? Math.max(2, size * 0.06) : size * 0.55, cl;
-        if (v.cur >= 3) {
+        if (v.cur === 3 || v.cur === 4) {
             var src = ctx.srcs[0]; cl = ctx.comp.layers.add(src); ctx.add(cl, "Cursor");
             tf(cl, "Anchor Point").setValue([0, src.height / 2, 0]);
             var pc = 100 * size / Math.max(1, src.height); setExp(tf(cl, "Scale"), ctx.head + "var s=" + n4(pc) + "*" + x("curs") + "/100;\nvalue.length>2?[s,s,s]:[s,s];");
         } else {
             cl = ctx.comp.layers.addShape(); ctx.add(cl, "Cursor");
             if (v.cur === 2) { ch = Math.max(3, size * 0.07); }
-            var g = cl.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group").property("ADBE Vectors Group"), rr = g.addProperty("ADBE Vector Shape - Rect");
-            rr.property("ADBE Vector Rect Size").setValue([cw, ch]);
-            rr.property("ADBE Vector Rect Position").setValue([cw / 2, 0]);
-            g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue(v.curc);
+            var g = cl.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group").property("ADBE Vectors Group"), rr, d = size * 0.7, sh = v.shape, ring = (v.cur === 5 && sh === 8);
+            if (v.cur === 5 && sh <= 2 || ring) {
+                rr = g.addProperty(sh === 0 || ring ? "ADBE Vector Shape - Ellipse" : "ADBE Vector Shape - Rect");
+                var rd = ring ? d * 0.86 : d;
+                rr.property(sh === 0 || ring ? "ADBE Vector Ellipse Size" : "ADBE Vector Rect Size").setValue([rd, rd]);
+                rr.property(sh === 0 || ring ? "ADBE Vector Ellipse Position" : "ADBE Vector Rect Position").setValue([d / 2, 0]);
+                if (sh === 2) { rr.property("ADBE Vector Rect Roundness").setValue(d * 0.28); }
+            } else if (v.cur === 5 && sh <= 7) {
+                rr = g.addProperty("ADBE Vector Shape - Star");
+                var pts = [0, 0, 0, 3, 4, 5, 6, 5][sh];
+                rr.property("ADBE Vector Star Type").setValue(sh === 7 ? 1 : 2);
+                rr.property("ADBE Vector Star Points").setValue(pts);
+                rr.property("ADBE Vector Star Position").setValue([d / 2, 0]);
+                rr.property("ADBE Vector Star Rotation").setValue(0);
+                rr.property("ADBE Vector Star Outer Radius").setValue(d * (sh === 7 ? 0.55 : sh === 3 ? 0.6 : 0.5));
+                if (sh === 7) { rr.property("ADBE Vector Star Inner Radius").setValue(d * 0.24); }
+            } else if (v.cur === 5) { // plus
+                var pa = g.addProperty("ADBE Vector Shape - Rect"), pb = g.addProperty("ADBE Vector Shape - Rect");
+                pa.property("ADBE Vector Rect Size").setValue([d * 0.3, d]); pa.property("ADBE Vector Rect Position").setValue([d / 2, 0]);
+                pb.property("ADBE Vector Rect Size").setValue([d, d * 0.3]); pb.property("ADBE Vector Rect Position").setValue([d / 2, 0]);
+            } else {
+                rr = g.addProperty("ADBE Vector Shape - Rect");
+                rr.property("ADBE Vector Rect Size").setValue([cw, ch]);
+                rr.property("ADBE Vector Rect Position").setValue([cw / 2, 0]);
+            }
+            if (ring) {
+                var rs = g.addProperty("ADBE Vector Graphic - Stroke");
+                rs.property("ADBE Vector Stroke Color").setValue(v.curc); rs.property("ADBE Vector Stroke Width").setValue(Math.max(2, d * 0.14));
+            } else { g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue(v.curc); }
             setExp(tf(cl, "Scale"), ctx.head + "var s=" + x("curs") + ";\nvalue.length>2?[s,s,s]:[s,s];");
         }
         if (v.cur === 4) {

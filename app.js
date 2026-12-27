@@ -23,7 +23,7 @@
     var UI = {
         text: { name: "Text", main: ["text", "size", "color", "unit", "dur", "stagger", "out"], when: { fc: function (v) { return v.fcOn; }, ws: function (v) { return v.wh !== 0; } } },
         fxtext: { name: "Text presets", main: ["text", "size", "color", "align", "preset"], when: {} },
-        typer: { name: "Typewriter", main: ["text", "size", "color", "cur", "curc", "curs", "cps", "gon", "gc", "gs"], when: { crx: function (v) { return v.cur === 4; }, cry: function (v) { return v.cur === 4; }, gc: function (v) { return v.gon; }, gs: function (v) { return v.gon; }, gr: function (v) { return v.gon; }, gt: function (v) { return v.gon; }, gend: function (v) { return v.gon; } } },
+        typer: { name: "Typewriter", main: ["text", "size", "color", "cur", "shape", "curc", "curs", "cps", "gon", "gc", "gs"], when: { shape: function (v) { return v.cur === 5; }, crx: function (v) { return v.cur === 4; }, cry: function (v) { return v.cur === 4; }, gc: function (v) { return v.gon; }, gs: function (v) { return v.gon; }, gr: function (v) { return v.gon; }, gt: function (v) { return v.gon; }, gend: function (v) { return v.gon; } } },
         captions: { name: "Captions", main: ["size", "color", "hl", "max", "y", "mode"], when: { hl: function (v) { return v.mode !== 3; }, sc: function (v) { return v.sw > 0; }, bgc: function (v) { return v.bg; }, bgo: function (v) { return v.bg; }, rad: function (v) { return v.bg || v.mode === 1; } } },
         grid: { name: "Grid", main: ["cols", "rows", "gap", "c1", "c2", "c3", "dur", "stagger"], when: { ws: function (v) { return v.wh !== 0; }, alt: function (v) { return v.sx !== 0; } } },
         match: { name: "Match cut", main: ["word", "size", "hi", "paper", "cuts", "frames"], when: {} },
@@ -437,7 +437,7 @@
             if (S.pics.length && ((/^c[123]$/.test(p.id) && (S.key === "grid" || S.key === "carousel")) || p.id === "fill")) { return false; }
             return true;
         }
-        if (m.pics && !(S.key === "typer" && S.vals.cur < 3) && !(S.key === "match" && S.vals.mode === 0) && !(S.key === "prox" && S.vals.el !== 4) && !(S.key === "three" && (S.vals.shape === 1 || S.vals.shape === 3))) { box.appendChild(picBox()); }
+        if (m.pics && !(S.key === "typer" && (S.vals.cur < 3 || S.vals.cur === 5)) && !(S.key === "match" && S.vals.mode === 0) && !(S.key === "prox" && S.vals.el !== 4) && !(S.key === "three" && (S.vals.shape === 1 || S.vals.shape === 3))) { box.appendChild(picBox()); }
         if (S.key === "captions") { box.appendChild(subsBox()); }
         if (S.key === "boxlay" && !S.rig) { box.appendChild(el("p", "hint", "Select the layers in the After Effects timeline first (shapes, pictures, comps, text). Each one gets a box of its size that is replaced by the layer.")); }
         if (S.key === "carousel" && S.vals.layout === 8) { box.appendChild(cardEditor()); }

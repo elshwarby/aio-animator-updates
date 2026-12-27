@@ -478,7 +478,18 @@ var Preview = (function () {
         var blinkOff = v.blink && !typing && Math.floor(t * 2) % 2 === 1, hidden = v.hide && t >= v.delay && !typing;
         if (blinkOff || hidden) { return; }
         var cs = v.curs / 100, ch = size * 0.95 * cs, cw = v.cur === 0 ? Math.max(2, size * 0.06 * cs) : size * 0.55 * cs;
-        if (v.cur >= 3) {
+        if (v.cur === 5) {
+            var d = size * 0.7 * cs, sh = v.shape, mx = cx + d / 2, k;
+            c.save(); c.translate(mx, cy); c.rotate((v.crz + t * v.cspin) * RAD); c.fillStyle = css(v.curc); c.strokeStyle = css(v.curc); c.beginPath();
+            if (sh === 0 || sh === 8) { c.arc(0, 0, sh === 8 ? d * 0.43 : d / 2, 0, 7); }
+            else if (sh === 1) { c.rect(-d / 2, -d / 2, d, d); }
+            else if (sh === 2) { round(c, -d / 2, -d / 2, d, d, d * 0.28); }
+            else if (sh === 9) { c.rect(-d * 0.15, -d / 2, d * 0.3, d); c.rect(-d / 2, -d * 0.15, d, d * 0.3); }
+            else { var n = sh === 7 ? 10 : [0, 0, 0, 3, 4, 5, 6][sh], R = d * (sh === 7 ? 0.55 : sh === 3 ? 0.6 : 0.5); for (k = 0; k < n; k++) { var a = -Math.PI / 2 + k * 2 * Math.PI / n, r = sh === 7 && k % 2 ? R * 0.43 : R; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); }
+            if (sh === 8) { c.lineWidth = Math.max(2, d * 0.14); c.stroke(); } else { c.fill(); }
+            c.restore(); return;
+        }
+        if (v.cur === 3 || v.cur === 4) {
             var im = pics && pics[0]; ch = size * cs; var iw = im && im.width ? ch * im.width / im.height : ch, sq = v.cur === 4 ? Math.max(0.08, Math.abs(Math.cos((v.cry + t * v.cspin) * RAD))) : 1;
             c.save(); c.translate(cx, cy); c.scale(sq, 1); cx = 0; cy = 0;
             if (im && im.width) { c.drawImage(im, cx, cy - ch / 2, iw, ch); } else { c.fillStyle = css(v.curc); c.beginPath(); if (v.cur === 4) { c.rect(cx + ch * 0.1, cy - ch / 2, ch * 0.8, ch); } else { c.arc(cx + ch / 2, cy, ch / 2, 0, 7); } c.fill(); }
