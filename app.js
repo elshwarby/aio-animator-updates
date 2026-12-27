@@ -303,8 +303,8 @@
             });
         }
         var list = el("div", "items");
-        function folderName(gk) { var n = lsGet("aio_names", {})["f|" + gk]; return n || (gk === "fxtext" ? (function () { try { return localStorage.getItem("aio_fxfolder") || ""; } catch (e0) { return ""; } })() || "My animations" : nm(gk)); }
-        if (groups.length === 1 && LK !== "fxtext") { itemsOf(LK).forEach(function (b) { if (b) { list.appendChild(b); } }); }
+        function folderName(gk) { var n = lsGet("aio_names", {})["f|" + gk]; return n || (gk === "fxtext" ? (function () { try { return localStorage.getItem("aio_fxfolder") || ""; } catch (e0) { return ""; } })() || "My animations" : gk === LK && groups.length === 1 ? "Animations" : nm(gk)); }
+        if (tools) { itemsOf(LK).forEach(function (b) { if (b) { list.appendChild(b); } }); }
         else {
             // folders: click to fold, pencil to give the folder your own name
             S.shut = S.shut || {};
