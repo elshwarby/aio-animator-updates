@@ -246,6 +246,7 @@ var AIO_SCHEMA = (function () {
             N("op", "Opacity %", 1, 0, 100, 100), N("shade", "Shading %", 1, 0, 100, 65), N("rx", "Tilt X", 1, -180, 180, -20), N("ry", "Turn Y", 1, -180, 180, 30), N("rz", "Roll Z", 1, -180, 180, 0),
             N("vx", "Spin X (deg/s)", 1, -720, 720, 0), N("vy", "Spin Y (deg/s)", 1, -720, 720, 60), N("vz", "Spin Z (deg/s)", 1, -720, 720, 0),
             N("boom", "Explode", 1, 0, 1000, 0), N("float", "Float height", 1, 0, 300, 20),
+            N("pamp", "Faces pulse out (px)", 1, 0, 1000, 0), N("pspeed", "Pulse speed (per s)", 1, 0, 5, 1), N("pphase", "Pulse offset between faces", 1, 0, 360, 60), N("fspin", "Faces spin (deg/s)", 1, -720, 720, 0), N("fscale", "Face size %", 1, 10, 300, 100), N("fdelay", "Faces appear one by one (s)", 2, 0, 1, 0),
             N("dur", "Duration (s)", 2, 0.01, 5, 1), N("stagger", "Delay (s)", 2, 0, 5, 0), L("ease", "Easing", 2, EASES, 2), B("out", "Animate out at end", 2, false)
           ],
           presets: [
@@ -380,6 +381,19 @@ var AIO_SCHEMA = (function () {
             ["Zoom punch", { dur: 0.4, blur: 160, angle: 90, zoom: 90, shake: 20, flash: 30, sharp: 2 }],
             ["Shaky flash", { dur: 0.3, blur: 120, angle: 45, zoom: 40, shake: 90, flash: 70, sharp: 2.5 }],
             ["Vertical whip", { dur: 0.35, blur: 300, angle: 0, zoom: 10, shake: 10, flash: 10, sharp: 1.5 }]
+          ] },
+        { key: "boxlay", name: "Glow box (layers)",
+          params: [
+            KS("bc", "Box colour", 0, [0.03, 0.03, 0.04]), I("padx", "Box space sideways", 0, 0, 300, 14), I("pady", "Box space up and down", 0, 0, 300, 10),
+            L("style", "Box leaves", 1, ["Cut away", "Wipe off to the right", "Shrink to nothing"], 1), N("glow", "Box glow", 1, 0, 300, 0),
+            N("boxt", "Box time (s)", 2, 0.03, 1, 0.16), N("stagger", "Between layers (s)", 2, 0, 3, 0.25), N("delay", "Start after (s)", 2, 0, 10, 0)
+          ],
+          presets: [
+            ["Black bar", { bc: [0.03, 0.03, 0.04], style: 1, glow: 0, padx: 14, pady: 10, boxt: 0.16, stagger: 0.25 }],
+            ["Quick cut", { bc: [0.03, 0.03, 0.04], style: 0, glow: 0, padx: 8, pady: 6, boxt: 0.08, stagger: 0.2 }],
+            ["Red bar", { bc: [0.94, 0.08, 0.17], style: 1, glow: 60, padx: 16, pady: 10, boxt: 0.18, stagger: 0.25 }],
+            ["White glow", { bc: [1, 1, 1], style: 2, glow: 160, padx: 18, pady: 12, boxt: 0.2, stagger: 0.3 }],
+            ["Big block", { bc: [0.03, 0.03, 0.04], style: 2, glow: 0, padx: 60, pady: 40, boxt: 0.22, stagger: 0.35 }]
           ] }
     ];
     // ---- captions: a cue is [start, end, text]. Used by the page's preview and by After Effects.
@@ -1142,7 +1156,11 @@ var AIO_SCHEMA = (function () {
             "var g=(1-(-0.35*n[0]-0.65*n[1]-0.67*n[2])/q)/2*" + x("shade") + "/100; g=Math.max(0,Math.min(1,g*1.4));\n" +
             "var A=" + x("c1") + ".value,B=" + x("c2") + ".value;\n[A[0]+(B[0]-A[0])*g,A[1]+(B[1]-A[1])*g,A[2]+(B[2]-A[2])*g,1];";
         // Every face sits in the centre with its anchor pushed back, so rotating it puts it in place
+        var fi = 0;
         function face(name, half, rotX, rotY, kind, o, wE, hE, no) {
+            var idx = fi++;
+            // per-face life: pulse in and out, spin in its own plane, appear one by one, size
+            var life = ctx.head + "var fi=" + idx + ",ph=(t*" + x("pspeed") + "*Math.PI*2+fi*" + x("pphase") + "*Math.PI/180),Q=Math.max(0,Math.min(1,(t-fi*" + x("fdelay") + ")/0.45));Q=Q*Q*(3-2*Q);\n";
             var pic = ctx.srcs.length && kind === "rect" && sh === 0;
             var f;
             if (pic) { f = comp.layers.add(card(ctx, ctx.srcs[no % ctx.srcs.length], null, 800, 800, 0)); }
@@ -1154,11 +1172,12 @@ var AIO_SCHEMA = (function () {
             }
             f.threeDLayer = true;
             ctx.add(f, name, piv);
-            setExp(tf(f, "Anchor Point"), ctx.head + "var z=" + half + "+" + x("boom") + ";\n" + (pic ? "[400,400,z];" : "[0,0,z];"));
-            if (pic) { setExp(tf(f, "Scale"), ctx.head + "[" + wE + "/8," + hE + "/8,100];"); }
+            setExp(tf(f, "Anchor Point"), life + "var z=" + half + "+" + x("boom") + "+" + x("pamp") + "*(0.5+0.5*Math.sin(ph));\n" + (pic ? "[400,400,z];" : "[0,0,z];"));
+            setExp(tf(f, "Scale"), life + (pic ? "var k=" + x("fscale") + "/100*Q;\n[" + wE + "/8*k," + hE + "/8*k,100*k];" : "var k=" + x("fscale") + "/100*Q;\n[100*k,100*k,100*k];"));
             tf(f, "Rotate X").setValue(rotX);
             tf(f, "Rotate Y").setValue(rotY);
-            setExp(tf(f, "Opacity"), ctx.head + x("op") + ".value;");
+            setExp(tf(f, "Rotate Z"), life + "t*" + x("fspin") + ";");
+            setExp(tf(f, "Opacity"), life + x("op") + ".value*Q;");
         }
         var W = x("w"), H = x("h"), D = x("d");
         if (sh === 0) {
@@ -1376,6 +1395,46 @@ var AIO_SCHEMA = (function () {
         }
     }
 
+    // ---------------------------------------------------------------- glow box for layers you already have (shapes, pictures, comps, text)
+    function boxTargets(comp, id) {
+        var o = [], i, l, e;
+        for (i = 1; i <= comp.numLayers; i++) {
+            l = comp.layer(i);
+            try { e = tf(l, "Opacity").expression; } catch (x1) { continue; }
+            if (e && e.indexOf("AIOT:" + id + "*/") >= 0) { o.push(l); }
+        }
+        return o;
+    }
+    function clearBoxTargets(comp, id) {
+        var t = boxTargets(comp, id), i;
+        for (i = 0; i < t.length; i++) { try { tf(t[i], "Opacity").expression = ""; } catch (x2) {} }
+    }
+    function buildBoxLay(ctx) {
+        var v = ctx.v, x = ctx.x, T = ctx.targets || [], i;
+        if (!T.length) { throw say("Select the layers you want to reveal in the timeline first, then press Add to timeline."); }
+        var head = ctx.head + "var B=Math.max(" + x("boxt") + ",0.001),T0=" + x("delay") + "+";
+        for (i = 0; i < T.length; i++) {
+            var tl = T[i], rc, an = tf(tl, "Anchor Point").value, ts = head + n4(i) + "*" + x("stagger") + ";\n", cut = v.style === 0 ? "1" : "0.6";
+            try { rc = tl.sourceRectAtTime(ctx.comp.time, false); } catch (x3) { rc = { left: 0, top: 0, width: tl.width, height: tl.height }; }
+            if (!an || an.length === undefined) { an = [0, 0]; }
+            if (!isFinite(rc.width) || !isFinite(rc.left) || !(rc.width > 0)) { rc = { left: 0, top: 0, width: tl.width || 400, height: tl.height || 300 }; }
+            var bw = rc.width + 2 * v.padx, bh = rc.height + 2 * v.pady, cx = rc.left + rc.width / 2 - an[0], cy = rc.top + rc.height / 2 - an[1];
+            var old = tf(tl, "Opacity").expression;
+            if (old && old.indexOf("AIOT:") < 0) { warnings.push("Layer \"" + tl.name + "\" already has an opacity expression, so it was left alone."); continue; }
+            setExp(tf(tl, "Opacity"), "/*AIOT:" + ctx.id + "*/" + ts + "var a=T0+B*" + cut + ";\nt>=a?value:0;");
+            var bx = ctx.comp.layers.addShape();
+            ctx.add(bx, "Box " + (i + 1), tl);
+            var g = bx.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group").property("ADBE Vectors Group");
+            g.addProperty("ADBE Vector Shape - Rect").property("ADBE Vector Rect Size").setValue([bw, bh]);
+            g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue([v.bc[0], v.bc[1], v.bc[2], 1]);
+            var u = ts + "var u=(t-T0)/B,S=" + v.style + ",ii=Math.min(1,Math.max(0,u/0.4)),oo=Math.min(1,Math.max(0,(u-0.55)/0.45)),s=S==0?1:ii*(1-oo);\n";
+            setExp(tf(bx, "Opacity"), u + "(u>=0&&u<=1)?100:0;");
+            setExp(tf(bx, "Scale"), u + "S==2?[s*100,s*100]:[s*100,100];");
+            setExp(tf(bx, "Position"), u + "[" + n4(cx) + "+(S==1?(u<0.55?-1:1)*" + n4(bw / 2) + "*(1-s):0)," + n4(cy) + "];");
+            try { glowFx(bx, null, ctx.head + "80;", ctx.head + x("glow") + "/100*2;"); } catch (e1) { warnings.push("Could not add the Glow effect."); }
+        }
+    }
+
     // ---------------------------------------------------------------- wipe (a coloured shape that crosses the frame)
     function buildWipe(ctx) {
         var v = ctx.v, x = ctx.x, W = ctx.comp.width, H = ctx.comp.height, hz = v.dir < 2, rev = v.dir === 1 || v.dir === 3, ax = hz ? W : H, diag = Math.round(Math.sqrt(W * W + H * H)) + 8, i;
@@ -1481,7 +1540,13 @@ var AIO_SCHEMA = (function () {
 
     // Creates a rig, or rebuilds the layers of an existing one. The controller (and its keyframes) is always kept.
     function buildRig(comp, mi, vals, pics, id) {
-        var m = MODULES[mi], isNew = !id, ctrl = isNew ? null : findCtrl(comp, id), i, p;
+        var m = MODULES[mi], isNew = !id, ctrl = isNew ? null : findCtrl(comp, id), i, p, targets = null;
+        if (m.key === "boxlay") {
+            targets = [];
+            if (isNew) { for (i = 0; i < comp.selectedLayers.length; i++) { if (comp.selectedLayers[i].comment.indexOf("AIO") !== 0) { targets.push(comp.selectedLayers[i]); } } }
+            else { targets = boxTargets(comp, id); }
+            if (!targets.length) { throw say("Select the layers you want to reveal in the timeline first, then press Add to timeline."); }
+        }
         var time = comp.time;
         // check first: a rebuild clears the old layers, so it must not start if it cannot finish
         var needsText = ((m.key === "text" || m.key === "echo" || m.key === "marker" || m.key === "glow" || m.key === "boxrev") && !/\S/.test(vals.text)) || (m.key === "text" && !vals.text) || (m.key === "match" && vals.mode === 0 && !vals.word) || (m.key === "prox" && (vals.el === 2 || vals.el === 3) && !/\S/.test(vals.text));
@@ -1507,9 +1572,10 @@ var AIO_SCHEMA = (function () {
         ctrl.comment = pack(m, vals, pics, id);
         for (i = 0; i < m.params.length; i++) { p = m.params[i]; if (p.live && (isNew || !ctlEffect(ctrl, p.label))) { setCtl(ctrl, p.label, p.type, vals[p.id], comp); } }
         var ctx = makeCtx(comp, ctrl, m, vals, pics, id);
+        ctx.targets = targets;
         if (!isNew) { rememberOld(comp, id, ctx); clearRig(comp, id, {}); clearCards(id, {}); }
         try { BUILD[m.key](ctx); }
-        catch (e) { if (isNew) { clearRig(comp, id, {}); clearCards(id, {}); ctrl.remove(); } throw e; }
+        catch (e) { if (isNew) { if (m.key === "boxlay") { clearBoxTargets(comp, id); } clearRig(comp, id, {}); clearCards(id, {}); ctrl.remove(); } throw e; }
         for (i = 1; i <= comp.numLayers; i++) { comp.layer(i).selected = false; }
         ctrl.selected = true;
         comp.time = time;
@@ -1575,7 +1641,7 @@ var AIO_SCHEMA = (function () {
     ];
 
     // ---------------------------------------------------------------- bridge to the panel page
-    var BUILD = { text: buildText, captions: buildCaptions, grid: buildGrid, match: buildMatch, carousel: buildCarousel, reveal: buildReveal, prox: buildProx, three: build3D, trans: buildTrans, echo: buildEcho, marker: buildMarker, ticker: buildTicker, glow: buildGlow, boxrev: buildBoxRev, wipe: buildWipe, whip: buildWhip };
+    var BUILD = { text: buildText, captions: buildCaptions, grid: buildGrid, match: buildMatch, carousel: buildCarousel, reveal: buildReveal, prox: buildProx, three: build3D, trans: buildTrans, echo: buildEcho, marker: buildMarker, ticker: buildTicker, glow: buildGlow, boxrev: buildBoxRev, wipe: buildWipe, whip: buildWhip, boxlay: buildBoxLay };
 
     function json(v) {
         if (v === null || v === undefined) { return "null"; }
@@ -1654,7 +1720,7 @@ var AIO_SCHEMA = (function () {
         focus: api("", function (id, n) { var r = rigById(id); return r ? readFocus(r.ctrl, MODULES[moduleIndex("match")], n) : { gone: true }; }),
         remove: api("Delete animation", function (id) {
             var r = rigById(id); if (!r) { return { gone: true }; }
-            clearRig(r.comp, id, {}); clearCards(id, {}); r.ctrl.locked = false; r.ctrl.remove(); return true;
+            clearBoxTargets(r.comp, id); clearRig(r.comp, id, {}); clearCards(id, {}); r.ctrl.locked = false; r.ctrl.remove(); return true;
         }),
         importPics: api("Import pictures", function () {
             var files = File.openDialog("Choose pictures or videos", undefined, true), ids = [];

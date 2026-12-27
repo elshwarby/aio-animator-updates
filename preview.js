@@ -290,6 +290,23 @@ var Preview = (function () {
                 });
             });
         },
+        boxlay: function (c, v, t) {
+            var W = c.fw, H = c.fh, B = Math.max(v.boxt, 0.001), items = [[-W * 0.27, -H * 0.02, W * 0.3, H * 0.5, 0], [W * 0.05, -H * 0.1, W * 0.2, W * 0.2, 1], [W * 0.3, H * 0.06, W * 0.2, H * 0.4, 2]];
+            c.fillStyle = "#ecebe9"; c.fillRect(-W / 2, -H / 2, W, H);
+            items.forEach(function (q, i) {
+                var T0 = v.delay + i * v.stagger, u = (t - T0) / B, S = v.style, ii = cl(u / 0.4, 0, 1), oo = cl((u - 0.55) / 0.45, 0, 1), s = S === 0 ? 1 : ii * (1 - oo), a = T0 + B * (S === 0 ? 1 : 0.6), x = q[0], y = q[1], w = q[2], h = q[3];
+                if (t >= a) {
+                    c.save(); c.fillStyle = ["#f0142b", "#2a2a2e", "#8a8a92"][q[4]];
+                    if (q[4] === 1) { c.beginPath(); c.arc(x, y, w / 2, 0, 7); c.fill(); } else { round(c, x - w / 2, y - h / 2, w, h, 24); c.fill(); }
+                    c.restore();
+                }
+                if (u >= 0 && u <= 1) {
+                    var bw = w + 2 * v.padx, bh = (q[4] === 1 ? w : h) + 2 * v.pady, ox = S === 1 ? (u < 0.55 ? -1 : 1) * bw / 2 * (1 - s) : 0;
+                    c.save(); if (v.glow > 0) { c.shadowColor = css(v.bc, Math.min(1, v.glow / 200)); c.shadowBlur = 40 * c.pxk; }
+                    c.fillStyle = css(v.bc); c.fillRect(x + ox - bw * s / 2, y - bh * (S === 2 ? s : 1) / 2, bw * s, bh * (S === 2 ? s : 1)); c.restore();
+                }
+            });
+        },
         wipe: function (c, v, t) {
             var W = c.fw, H = c.fh, hz = v.dir < 2, rev = v.dir === 1 || v.dir === 3, ax = hz ? W : H, D = Math.max(v.dur, 0.001), E = EASE[v.ease], diag = Math.hypot(W, H) + 8, i;
             var pc = E(cl(t / D, 0, 1)), pr = E(cl((t - D - v.hold) / D, 0, 1)), B = pc > 0.5 && v.mode !== 0 && pr <= 0 || (v.mode === 0 && pc > 0.5);
@@ -364,7 +381,17 @@ var Preview = (function () {
                 ds.sort(function (a, b) { return b[2] - a[2]; }).forEach(function (d) { var B = v.w / 2 + v.boom, k = CAM / (CAM + d[2] * B); c.fillStyle = css(mix(v.c1, v.c2, (d[2] + 1) / 2 * v.shade / 100)); c.beginPath(); c.arc(d[0] * B * k, d[1] * B * k, v.ds / 2 * k, 0, 7); c.fill(); }); return;
             }
             var faces = [], W = v.w, H = v.h, D = v.d;
-            function face(pts, n, off, no) { n = rot(n, ax, ay, az); faces.push({ n: n, no: no, p: pts.map(function (q) { q = rot(q, ax, ay, az); return [q[0] + n[0] * v.boom, q[1] + n[1] * v.boom, q[2] + n[2] * v.boom]; }) }); }
+            var fidx = 0;
+            function face(pts, n0, off, no) {
+                var fi = fidx++, ph = t * v.pspeed * Math.PI * 2 + fi * v.pphase * RAD, Qf = cl((t - fi * v.fdelay) / 0.45, 0, 1), Q = Qf * Qf * (3 - 2 * Qf), k = v.fscale / 100 * Q, bm = v.boom + v.pamp * (0.5 + 0.5 * Math.sin(ph)), ce = [0, 0, 0], sp = v.fspin * t * RAD, cs = Math.cos(sp), sn = Math.sin(sp), j;
+                for (j = 0; j < pts.length; j++) { ce[0] += pts[j][0] / pts.length; ce[1] += pts[j][1] / pts.length; ce[2] += pts[j][2] / pts.length; }
+                var n = rot(n0, ax, ay, az);
+                faces.push({ n: n, no: no, a: Q, p: pts.map(function (q) {
+                    var r = [q[0] - ce[0], q[1] - ce[1], q[2] - ce[2]], dt = r[0] * n0[0] + r[1] * n0[1] + r[2] * n0[2], cr = [n0[1] * r[2] - n0[2] * r[1], n0[2] * r[0] - n0[0] * r[2], n0[0] * r[1] - n0[1] * r[0]];
+                    r = [r[0] * cs + cr[0] * sn + n0[0] * dt * (1 - cs), r[1] * cs + cr[1] * sn + n0[1] * dt * (1 - cs), r[2] * cs + cr[2] * sn + n0[2] * dt * (1 - cs)];
+                    q = rot([ce[0] + r[0] * k, ce[1] + r[1] * k, ce[2] + r[2] * k], ax, ay, az); return [q[0] + n[0] * bm, q[1] + n[1] * bm, q[2] + n[2] * bm];
+                }) });
+            }
             if (v.shape === 0) {
                 var a = W / 2, b = H / 2, d = D / 2;
                 face([[-a, -b, -d], [a, -b, -d], [a, b, -d], [-a, b, -d]], [0, 0, -1], 0, 0); face([[a, -b, -d], [a, -b, d], [a, b, d], [a, b, -d]], [1, 0, 0], 0, 1); face([[a, -b, d], [-a, -b, d], [-a, b, d], [a, b, d]], [0, 0, 1], 0, 2);
@@ -377,6 +404,7 @@ var Preview = (function () {
             }
             function depth(f) { return f.p.reduce(function (s, q) { return s + q[2]; }, 0) / f.p.length; }
             faces.sort(function (a, b) { return depth(b) - depth(a); }).forEach(function (f) {
+                if (f.a <= 0.001) { return; }
                 var g = cl((1 - (-0.35 * f.n[0] - 0.65 * f.n[1] - 0.67 * f.n[2])) / 2 * v.shade / 100 * 1.4, 0, 1), q = f.p.map(proj);
                 if (pics.length && v.shape === 0) {
                     var im = pics[f.no % pics.length], x = q[0]; c.save(); c.beginPath(); q.forEach(function (z, i) { c[i ? "lineTo" : "moveTo"](z[0], z[1]); }); c.clip();
@@ -407,6 +435,7 @@ var Preview = (function () {
         if (key === "match") { return 1e6; }
         if (key === "prox") { return 1e6; }
         if (key === "glow") { return v.delay + v.dur * (v.out ? 2 : 1) + 1.4; }
+        if (key === "boxlay") { return v.delay + 3 * v.stagger + v.boxt + 1.2; }
         if (key === "boxrev") { var wn = String(v.text).split(/\s+/).filter(Boolean).length; return v.delay + wn * v.stagger + v.boxt + 1.2; }
         if (key === "wipe") { return 2 * v.dur + v.hold + 0.7; }
         if (key === "whip") { return v.dur + 0.8; }

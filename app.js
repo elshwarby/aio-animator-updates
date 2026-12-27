@@ -8,6 +8,7 @@
         three: '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>', tools: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
         trans: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM9 14h6v6H9zM4 14h2v2H4zM18 14h2v2h-2z"/>', echo: '<path d="M6 7h9M8 11h9M10 15h9"/>', marker: '<path d="M4 17h11M6 8h12l-1 5H5z"/>', ticker: '<path d="M5 18V8M10 18V5M15 18v-8M20 18V7"/>',
         glow: '<rect x="6" y="7" width="12" height="10" rx="2"/><path d="M12 2v2M12 20v2M3 12H1M23 12h-2"/>',
+        boxlay: '<rect x="4" y="6" width="16" height="12" rx="1.500"/><path d="M8 10h8v4H8z"/>',
         boxrev: '<rect x="3" y="9" width="8" height="6" rx="1"/><path d="M14 9h7M14 15h5"/>',
         wipe: '<path d="M4 5h4v14H4zM11 5h2v14h-2zM16 5h4v14h-4z"/>', whip: '<path d="M3 8h12M6 12h15M3 16h10"/>',
         open: '<path d="m9 6 6 6-6 6"/>'
@@ -21,7 +22,7 @@
         carousel: { name: "Carousel", main: ["count", "cw", "ch", "gap", "speed", "cs", "curve", "psc", "prt", "pox", "poy", "hold"], when: { move: function (v) { return v.hold && v.layout < 6; }, hold: function (v) { return v.layout < 6; }, rows: function (v) { return v.layout === 6 || v.layout === 7; }, ang: function (v) { return v.layout < 6 || v.layout === 9; }, closed: function (v) { return v.layout === 9; }, curve: function (v) { return v.layout === 9; }, pox: function (v) { return v.layout === 9; }, poy: function (v) { return v.layout === 9; }, psc: function (v) { return v.layout === 9; }, prt: function (v) { return v.layout === 9; }, orient: function (v) { return v.layout === 9; }, ss: function (v) { return v.layout < 6; }, so: function (v) { return v.layout < 6; }, depth: function (v) { return v.layout < 6; }, gap: function (v) { return v.layout !== 8 && v.layout !== 9; }, speed: function (v) { return v.layout !== 8; }, cs: function (v) { return v.layout !== 8; }, sb: function (v) { return v.layout < 6; }, enter: function (v) { return v.layout === 8; }, drift: function (v) { return v.layout === 8; } } },
         reveal: { name: "Pixel reveal", main: ["fill", "blocks", "ncol", "c1", "c2", "c3", "gon", "glow", "gr", "dur"], when: { glow: function (v) { return v.gon && v.ncol > 0; }, gr: function (v) { return v.gon && v.ncol > 0; }, gon: function (v) { return v.ncol > 0; }, w: function (v) { return !v.full; }, h: function (v) { return !v.full; }, c1: function (v) { return v.ncol > 0; }, c2: function (v) { return v.ncol > 1; }, c3: function (v) { return v.ncol > 2; }, lag: function (v) { return v.ncol > 0; } } },
         prox: { name: "Proximity", main: ["text", "size", "space", "cf", "cn", "rad", "near"], when: { space: function (v) { return v.el !== 3; }, cols: function (v) { return v.el !== 3; }, rows: function (v) { return v.el !== 3; }, pw: function (v) { return v.path !== 3; }, ph: function (v) { return v.path < 2; }, ps: function (v) { return v.path !== 3; } } },
-        three: { name: "3D shapes", main: ["w", "h", "d", "c1", "c2", "vy"], when: { h: function (v) { return v.shape < 2; }, d: function (v) { return v.shape === 0; }, round: function (v) { return v.shape === 0; }, sides: function (v) { return v.shape === 1; }, dots: function (v) { return v.shape === 3; }, ds: function (v) { return v.shape === 3; }, stripes: function (v) { return v.shape === 2; }, edge: function (v) { return v.shape < 2; }, boom: function (v) { return v.shape !== 2; }, shade: function (v) { return v.shape !== 2; } } },
+        three: { name: "3D shapes", main: ["w", "h", "d", "c1", "c2", "vy", "pamp", "fspin", "fscale"], when: { pamp: function (v) { return v.shape < 2; }, pspeed: function (v) { return v.shape < 2 && v.pamp > 0; }, pphase: function (v) { return v.shape < 2 && v.pamp > 0; }, fspin: function (v) { return v.shape < 2; }, fscale: function (v) { return v.shape < 2; }, fdelay: function (v) { return v.shape < 2; }, h: function (v) { return v.shape < 2; }, d: function (v) { return v.shape === 0; }, round: function (v) { return v.shape === 0; }, sides: function (v) { return v.shape === 1; }, dots: function (v) { return v.shape === 3; }, ds: function (v) { return v.shape === 3; }, stripes: function (v) { return v.shape === 2; }, edge: function (v) { return v.shape < 2; }, boom: function (v) { return v.shape !== 2; }, shade: function (v) { return v.shape !== 2; } } },
         trans: { name: "Transition", main: ["mode", "blocks", "colmode", "c1", "c2", "c3", "dur"], when: { c2: function (v) { return v.colmode === 1; }, c3: function (v) { return v.colmode === 1; } } },
         echo: { name: "Echo text", main: ["text", "size", "color", "trail", "copies", "dx", "dy", "dur"], when: {} },
         marker: { name: "Highlight", main: ["text", "size", "color", "style", "mc", "dur", "delay"], when: {} },
@@ -29,7 +30,8 @@
         glow: { name: "Glow card", main: ["text", "size", "color", "bw", "bh", "fill", "glow", "dur"], when: { bc: function (v) { return v.border > 0; } } },
         boxrev: { name: "Glow box", main: ["text", "size", "color", "bc", "style", "boxt", "stagger"], when: {} },
         wipe: { name: "Wipe", main: ["mode", "dir", "c1", "dur", "hold"], when: { bar: function (v) { return v.mode === 0; }, count: function (v) { return v.mode === 3 || v.mode === 4; }, slant: function (v) { return v.mode < 2; }, dir: function (v) { return v.mode !== 3; }, hold: function (v) { return v.mode > 0; } } },
-        whip: { name: "Whip", main: ["blur", "angle", "zoom", "dur"], when: {} }
+        whip: { name: "Whip", main: ["blur", "angle", "zoom", "dur"], when: {} },
+        boxlay: { name: "Glow box (layers)", main: ["bc", "style", "glow", "boxt", "stagger"], when: {} }
     };
     var isText = function (v) { return v.el === 2 || v.el === 3; }; UI.prox.when.text = isText; UI.prox.when.font = isText;
     ["word", "size", "fonts", "paper", "ink", "hi", "vary", "blur"].forEach(function (k) { UI.match.when[k] = function (v) { return v.mode === 0; }; });
@@ -238,6 +240,7 @@
         }
         if (m.pics && !(S.key === "match" && S.vals.mode === 0) && !(S.key === "prox" && S.vals.el !== 4) && !(S.key === "three" && (S.vals.shape === 1 || S.vals.shape === 3))) { box.appendChild(picBox()); }
         if (S.key === "captions") { box.appendChild(subsBox()); }
+        if (S.key === "boxlay" && !S.rig) { box.appendChild(el("p", "hint", "Select the layers in the After Effects timeline first (shapes, pictures, comps, text). Each one gets a box of its size that is replaced by the layer.")); }
         if (S.key === "carousel" && S.vals.layout === 8) { box.appendChild(cardEditor()); }
         if (S.key === "carousel" && S.vals.layout === 9) { box.appendChild(pathEditor()); }
         u.main.forEach(function (id) { var p = m.params.filter(function (q) { return q.id === id; })[0]; if (shown(p)) { box.appendChild(row(p)); } });
