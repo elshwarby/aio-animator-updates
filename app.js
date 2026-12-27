@@ -18,7 +18,7 @@
         captions: { name: "Captions", main: ["size", "color", "hl", "max", "y", "mode"], when: { hl: function (v) { return v.mode !== 3; }, sc: function (v) { return v.sw > 0; }, bgc: function (v) { return v.bg; }, bgo: function (v) { return v.bg; }, rad: function (v) { return v.bg || v.mode === 1; } } },
         grid: { name: "Grid", main: ["cols", "rows", "gap", "c1", "c2", "c3", "dur", "stagger"], when: { ws: function (v) { return v.wh !== 0; }, alt: function (v) { return v.sx !== 0; } } },
         match: { name: "Match cut", main: ["word", "size", "hi", "paper", "cuts", "frames"], when: {} },
-        carousel: { name: "Carousel", main: ["count", "cw", "ch", "gap", "speed", "cs", "curve", "hold"], when: { move: function (v) { return v.hold && v.layout < 6; }, hold: function (v) { return v.layout < 6; }, rows: function (v) { return v.layout === 6 || v.layout === 7; }, ang: function (v) { return v.layout < 6 || v.layout === 9; }, closed: function (v) { return v.layout === 9; }, curve: function (v) { return v.layout === 9; }, orient: function (v) { return v.layout === 9; }, ss: function (v) { return v.layout < 6; }, so: function (v) { return v.layout < 6; }, depth: function (v) { return v.layout < 6; }, gap: function (v) { return v.layout !== 8 && v.layout !== 9; }, speed: function (v) { return v.layout !== 8; }, cs: function (v) { return v.layout !== 8; }, sb: function (v) { return v.layout < 6; }, enter: function (v) { return v.layout === 8; }, drift: function (v) { return v.layout === 8; } } },
+        carousel: { name: "Carousel", main: ["count", "cw", "ch", "gap", "speed", "cs", "curve", "psc", "prt", "pox", "poy", "hold"], when: { move: function (v) { return v.hold && v.layout < 6; }, hold: function (v) { return v.layout < 6; }, rows: function (v) { return v.layout === 6 || v.layout === 7; }, ang: function (v) { return v.layout < 6 || v.layout === 9; }, closed: function (v) { return v.layout === 9; }, curve: function (v) { return v.layout === 9; }, pox: function (v) { return v.layout === 9; }, poy: function (v) { return v.layout === 9; }, psc: function (v) { return v.layout === 9; }, prt: function (v) { return v.layout === 9; }, orient: function (v) { return v.layout === 9; }, ss: function (v) { return v.layout < 6; }, so: function (v) { return v.layout < 6; }, depth: function (v) { return v.layout < 6; }, gap: function (v) { return v.layout !== 8 && v.layout !== 9; }, speed: function (v) { return v.layout !== 8; }, cs: function (v) { return v.layout !== 8; }, sb: function (v) { return v.layout < 6; }, enter: function (v) { return v.layout === 8; }, drift: function (v) { return v.layout === 8; } } },
         reveal: { name: "Pixel reveal", main: ["fill", "blocks", "ncol", "c1", "c2", "c3", "dur"], when: { w: function (v) { return !v.full; }, h: function (v) { return !v.full; }, c1: function (v) { return v.ncol > 0; }, c2: function (v) { return v.ncol > 1; }, c3: function (v) { return v.ncol > 2; }, lag: function (v) { return v.ncol > 0; } } },
         prox: { name: "Proximity", main: ["text", "size", "space", "cf", "cn", "rad", "near"], when: { space: function (v) { return v.el !== 3; }, cols: function (v) { return v.el !== 3; }, rows: function (v) { return v.el !== 3; }, pw: function (v) { return v.path !== 3; }, ph: function (v) { return v.path < 2; }, ps: function (v) { return v.path !== 3; } } },
         three: { name: "3D shapes", main: ["w", "h", "d", "c1", "c2", "vy"], when: { h: function (v) { return v.shape < 2; }, d: function (v) { return v.shape === 0; }, round: function (v) { return v.shape === 0; }, sides: function (v) { return v.shape === 1; }, dots: function (v) { return v.shape === 3; }, ds: function (v) { return v.shape === 3; }, stripes: function (v) { return v.shape === 2; }, edge: function (v) { return v.shape < 2; }, boom: function (v) { return v.shape !== 2; }, shade: function (v) { return v.shape !== 2; } } },
@@ -177,6 +177,7 @@
     }
 
     function pathPts() { return AIO_SCHEMA.pathParse(S.vals.path); }
+    function pathView() { return AIO_SCHEMA.pathGroup(pathPts(), S.vals); }
     function savePath(a, quiet) { S.vals.path = AIO_SCHEMA.pathStr(a); if (!quiet) { push(["path"]); } }
     function pathEditor() {
         var a = pathPts();
@@ -190,7 +191,7 @@
         function spot(e) { var r = big.getBoundingClientRect(), f = S.frame || [1920, 1080]; return [(e.clientX - r.left) / r.width * f[0] - f[0] / 2, (e.clientY - r.top) / r.height * f[1] - f[1] / 2]; }
         function free() { return S.key === "carousel" && S.vals && S.vals.layout === 8; }
         function onPath() { return S.key === "carousel" && S.vals && S.vals.layout === 9; }
-        function near(p) { var a = pathPts(), best = -1, bd = 90 * 90; a.forEach(function (q, i) { var d = (q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]); if (d < bd) { bd = d; best = i; } }); return best; }
+        function near(p) { var a = pathView(), best = -1, bd = 90 * 90; a.forEach(function (q, i) { var d = (q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]); if (d < bd) { bd = d; best = i; } }); return best; }
         function hit(p) {
             var v = S.vals, a = cards(), idx = a.map(function (c, i) { return i; }).sort(function (q, w) { return a[q][4] - a[w][4]; }); // front first
             for (var k = 0; k < idx.length; k++) {
@@ -206,7 +207,7 @@
             S.sel = i; var c = cards()[i]; drag = { i: i, dx: p[0] - c[0], dy: p[1] - c[1], a: cards() }; S.editUntil = performance.now() + 1800; big.setPointerCapture(e.pointerId); e.preventDefault();
         });
         big.addEventListener("pointermove", function (e) {
-            if (onPath()) { if (drag && drag.path) { var q = spot(e); drag.a[drag.i] = [Math.round(q[0]), Math.round(q[1])]; savePath(drag.a, true); } else { big.style.cursor = near(spot(e)) >= 0 ? "grab" : ""; } return; }
+            if (onPath()) { if (drag && drag.path) { var q = AIO_SCHEMA.pathGroup([spot(e)], S.vals, true)[0]; drag.a[drag.i] = [Math.round(q[0]), Math.round(q[1])]; savePath(drag.a, true); } else { big.style.cursor = near(spot(e)) >= 0 ? "grab" : ""; } return; }
             if (!free()) { big.style.cursor = ""; return; }
             if (!drag) { big.style.cursor = hit(spot(e)) >= 0 ? "grab" : ""; return; }
             var p = spot(e); drag.a[drag.i][0] = Math.round(p[0] - drag.dx); drag.a[drag.i][1] = Math.round(p[1] - drag.dy); saveCards(drag.a, true);

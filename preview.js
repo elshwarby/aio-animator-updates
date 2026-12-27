@@ -129,7 +129,7 @@ var Preview = (function () {
         carousel: function (c, v, t, L, pics) {
             var lay = v.layout, rows = lay >= 6 ? v.rows : 1, per = v.count, n = per, total = per * rows, ord = orders(v.order, total, 1), X = t * v.speed, list = [], i;
             if (lay === 9) {
-                var pts = AIO_SCHEMA.pathParse(v.path), K = pts.length, o9 = orders(v.order, v.count, 1), L9 = [], T9 = function (p) { return rot(p, v.tilt, 0, v.turn || 0); }, cl9 = !!v.closed;
+                var pts = AIO_SCHEMA.pathGroup(AIO_SCHEMA.pathParse(v.path), v), K = pts.length, o9 = orders(v.order, v.count, 1), L9 = [], T9 = function (p) { return rot(p, v.tilt, 0, v.turn || 0); }, cl9 = !!v.closed;
                 var TC = v.curve === undefined ? 1 : v.curve, at = function (u) {
                     var m = cl9 ? K : K - 1, sg = u * m, kk = Math.floor(sg), ff = sg - kk, f2 = ff * ff, f3 = f2 * ff, ix = function (j) { return cl9 ? ((j % K) + K) % K : Math.max(0, Math.min(K - 1, j)); }, a = ix(kk - 1), b = ix(kk), cc = ix(kk + 1), d = ix(kk + 2), out = { p: [0, 0], d: [0, 0] };
                     for (var z = 0; z < 2; z++) {

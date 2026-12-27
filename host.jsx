@@ -71,6 +71,15 @@ var AIO_SCHEMA = (function () {
         for (i = 0; i < parts.length && out.length < 12; i++) { var q = nums(parts[i]); if (q.length >= 2 && isFinite(q[0]) && isFinite(q[1])) { out.push([q[0], q[1]]); } }
         return out.length >= 3 ? out : pathMake(0);
     }
+    // the whole-path move / scale / rotate, same maths as the controller expressions
+    function pathGroup(a, v, back) {
+        var sc = (v.psc === undefined ? 100 : v.psc) / 100, r = (v.prt || 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), ox = v.pox || 0, oy = v.poy || 0, o = [], i, x, y;
+        for (i = 0; i < a.length; i++) {
+            if (back) { x = a[i][0] - ox; y = a[i][1] - oy; o.push([(x * c + y * s) / sc, (-x * s + y * c) / sc]); }
+            else { x = a[i][0] * sc; y = a[i][1] * sc; o.push([x * c - y * s + ox, x * s + y * c + oy]); }
+        }
+        return o;
+    }
     function pp(kind) { return pathStr(pathMake(kind)); }
 
     var MODULES = [
@@ -165,7 +174,7 @@ var AIO_SCHEMA = (function () {
             N("gap", "Gap", 1, -800, 800, 40), N("speed", "Speed (cards/s)", 1, -5, 5, 0.8), B("hold", "Stop on each card", 1, true), N("move", "Move part %", 1, 5, 100, 45),
             N("cs", "Centre scale %", 1, 10, 300, 100), N("ss", "Side scale %", 1, 10, 300, 92), N("so", "Side opacity %", 1, 0, 100, 100),
             N("ang", "Side angle", 1, -90, 90, 16), N("depth", "Side depth", 1, -2000, 2000, 0), N("tilt", "Tilt", 1, -90, 90, 0), N("turn", "Turn the whole thing", 1, -90, 90, 0), N("sb", "Blur on side cards", 1, 0, 100, 0),
-            L("enter", "Cards come in", 1, ["Pop", "Rise", "Drop", "Spin", "From the left", "From the right"], 0), N("drift", "Float (px)", 1, 0, 100, 0), T("place", "Card positions", 1, "", 1), T("path", "Path", 1, "", 1), N("curve", "Curve smoothness", 1, 0, 2, 1), B("closed", "Closed loop", 1, false), B("orient", "Cards face along the path", 1, true)
+            L("enter", "Cards come in", 1, ["Pop", "Rise", "Drop", "Spin", "From the left", "From the right"], 0), N("drift", "Float (px)", 1, 0, 100, 0), T("place", "Card positions", 1, "", 1), T("path", "Path", 1, "", 1), N("curve", "Curve smoothness", 1, 0, 2, 1), N("pox", "Move whole path across", 1, -1500, 1500, 0), N("poy", "Move whole path up / down", 1, -1000, 1000, 0), N("psc", "Scale whole path %", 1, 10, 400, 100), N("prt", "Rotate whole path", 1, -180, 180, 0), B("closed", "Closed loop", 1, false), B("orient", "Cards face along the path", 1, true)
           ].concat(timing(0.9, 0.6, 1, 2)),
           presets: [
             ["Wave flow", { layout: 9, count: 7, cw: 360, ch: 480, rad: 28, path: pp(0), closed: false, orient: true, cs: 100, ang: 0, speed: 0.35, tilt: 0, turn: 0, dur: 0.6, stagger: 0.3, ease: 1, order: 0 }],
@@ -404,7 +413,7 @@ var AIO_SCHEMA = (function () {
         return { pos: pos, lines: lines.length, width: widest };
     }
 
-    return { pathMake: pathMake, pathStr: pathStr, pathParse: pathParse, PATHS: PATHS, arrange: arrange, placeStr: placeStr, placeParse: placeParse, ARRANGE: ARRANGE, captionChunks: captionChunks, captionLayout: captionLayout, MODULES: MODULES, EASES: EASES, ORDERS: ORDERS };
+    return { pathGroup: pathGroup, pathMake: pathMake, pathStr: pathStr, pathParse: pathParse, PATHS: PATHS, arrange: arrange, placeStr: placeStr, placeParse: placeParse, ARRANGE: ARRANGE, captionChunks: captionChunks, captionLayout: captionLayout, MODULES: MODULES, EASES: EASES, ORDERS: ORDERS };
 })();
 
 (function () {
@@ -888,7 +897,8 @@ var AIO_SCHEMA = (function () {
             ctx.add(l, "Card " + (i + 1), piv);
             var h = ctx.head + progress(ctx, n4(ord[i])) +
                 "var K=" + pts.length + ",PX=[],PY=[],n=" + n + ",cl=" + x("closed") + ">0.5,T=" + x("curve") + ";\n" +
-                "for(var j=1;j<=K;j++){var q=C.effect('Path point '+j)(1);PX.push(q[0]);PY.push(q[1]);}\n" +
+                "var sc=" + x("psc") + "/100,rr=" + x("prt") + "*Math.PI/180,cr=Math.cos(rr),sr=Math.sin(rr),ox=" + x("pox") + ",oy=" + x("poy") + ";\n" +
+                "for(var j=1;j<=K;j++){var q=C.effect('Path point '+j)(1),qx=q[0]*sc,qy=q[1]*sc;PX.push(qx*cr-qy*sr+ox);PY.push(qx*sr+qy*cr+oy);}\n" +
                 "var u=(((" + i + "+t*" + x("speed") + ")/n)%1+1)%1,m=cl?K:K-1,s=u*m,k=Math.floor(s),f=s-k;\n" +
                 "function ix(j){return cl?((j%K)+K)%K:Math.max(0,Math.min(K-1,j));}\n" +
                 "var a=ix(k-1),b=ix(k),c=ix(k+1),d=ix(k+2),f2=f*f,f3=f2*f;\n" +
