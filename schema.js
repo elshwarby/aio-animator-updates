@@ -263,7 +263,7 @@ var AIO_SCHEMA = (function () {
         { key: "trans", name: "Transition",
           params: [
             L("mode", "Plays", 0, ["Cover the screen", "Uncover the screen", "Cover, then uncover"], 2), I("blocks", "Blocks across", 0, 2, 48, 14),
-            L("colmode", "Colours", 0, ["One colour", "Mixed colours"], 1), KS("c1", "Colour 1", 0, WHITE), KS("c2", "Colour 2", 0, [0, 0, 0]), KS("c3", "Colour 3", 0, [0.55, 0.55, 0.57]),
+            L("colmode", "Colours", 0, ["One colour", "Mixed colours"], 1), K("c1", "Colour 1", 0, WHITE), K("c2", "Colour 2", 0, [0, 0, 0]), K("c3", "Colour 3", 0, [0.55, 0.55, 0.57]),
             L("pattern", "Pattern", 1, ["Random", "Left to right", "Top to bottom", "Centre out", "Diagonal"], 0), I("mix", "Randomness %", 1, 0, 100, 100),
             N("dur", "Cover time (s)", 2, 0.05, 3, 0.2), N("hold", "Hold covered (s)", 2, 0, 3, 0.05)
           ],
@@ -293,7 +293,7 @@ var AIO_SCHEMA = (function () {
         { key: "marker", name: "Highlight",
           params: [
             T("text", "Text", 0, "Highlight this", 2), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 400, 110), KS("color", "Text colour", 0, [0.08, 0.08, 0.1]),
-            L("style", "Style", 0, ["Marker", "Selection box", "Underline", "Strike through"], 0), KS("mc", "Marker colour", 0, [1, 0.62, 0.05]),
+            L("style", "Style", 0, ["Marker", "Selection box", "Underline", "Strike through"], 0), K("mc", "Marker colour", 0, [1, 0.62, 0.05]),
             I("padx", "Space sideways", 0, 0, 100, 14), I("pady", "Space up and down", 0, 0, 100, 4), N("skew", "Slant", 1, -30, 30, 0), B("textin", "Text fades in", 1, false),
             N("dur", "Swipe time (s)", 2, 0.05, 3, 0.45), N("delay", "Start after (s)", 2, 0, 5, 0.25), L("ease", "Easing", 2, EASES, 1)
           ],
@@ -325,8 +325,8 @@ var AIO_SCHEMA = (function () {
         { key: "glow", name: "Glow card",
           params: [
             T("text", "Text", 0, "CEO", 2), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 600, 170), KS("color", "Text colour", 0, WHITE),
-            I("bw", "Box width", 0, 40, 3000, 720), I("bh", "Box height", 0, 40, 3000, 420), I("rad", "Corner radius", 0, 0, 300, 14), KS("fill", "Box colour", 0, [0.07, 0.07, 0.09]),
-            I("border", "Border width", 0, 0, 80, 16), KS("bc", "Border colour", 0, WHITE),
+            I("bw", "Box width", 0, 40, 3000, 720), I("bh", "Box height", 0, 40, 3000, 420), I("rad", "Corner radius", 0, 0, 300, 14), K("fill", "Box colour", 0, [0.07, 0.07, 0.09]),
+            I("border", "Border width", 0, 0, 80, 16), K("bc", "Border colour", 0, WHITE),
             N("glow", "Glow strength", 1, 0, 400, 120), N("gr", "Glow size", 1, 0, 300, 90), N("flash", "Flash %", 1, 0, 100, 100),
             N("tilt", "Tilt", 1, -45, 45, 6), N("fs", "From scale %", 1, 20, 400, 130), N("fr", "From turn", 1, -180, 180, -8),
             N("dur", "Duration (s)", 2, 0.05, 4, 0.6), N("delay", "Start after (s)", 2, 0, 5, 0), L("ease", "Easing", 2, EASES, 1), B("out", "Animate out at end", 2, false)
@@ -342,7 +342,7 @@ var AIO_SCHEMA = (function () {
         { key: "boxrev", name: "Glow box",
           params: [
             T("text", "Text", 0, "Logical Thinking", 3), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 500, 120), KS("color", "Text colour", 0, [0.08, 0.08, 0.1]),
-            KS("bc", "Box colour", 0, [0.03, 0.03, 0.04]), I("padx", "Box space sideways", 0, 0, 120, 14), I("pady", "Box space up and down", 0, 0, 120, 6), I("gap", "Space between words", 0, 0, 300, 34),
+            K("bc", "Box colour", 0, [0.03, 0.03, 0.04]), I("padx", "Box space sideways", 0, 0, 120, 14), I("pady", "Box space up and down", 0, 0, 120, 6), I("gap", "Space between words", 0, 0, 300, 34),
             L("style", "Box leaves", 1, ["Cut away", "Wipe off to the right", "Shrink to nothing"], 1), N("glow", "Box glow", 1, 0, 300, 0),
             N("boxt", "Box time (s)", 2, 0.03, 1, 0.14), N("stagger", "Between words (s)", 2, 0.05, 3, 0.35), N("delay", "Start after (s)", 2, 0, 10, 0)
           ],
@@ -357,7 +357,7 @@ var AIO_SCHEMA = (function () {
         { key: "wipe", name: "Wipe",
           params: [
             L("mode", "Shape", 0, ["Bar sweep", "Edge wipe", "Split open", "Circle in steps", "Shutters"], 0), L("dir", "Direction", 0, ["Left to right", "Right to left", "Top to bottom", "Bottom to top"], 0),
-            KS("c1", "Colour", 0, [0.03, 0.03, 0.04]), I("bar", "Bar width %", 1, 5, 100, 30), I("count", "Stripes / steps", 1, 2, 40, 10), N("slant", "Slant", 1, -45, 45, 0),
+            K("c1", "Colour", 0, [0.03, 0.03, 0.04]), I("bar", "Bar width %", 1, 5, 100, 30), I("count", "Stripes / steps", 1, 2, 40, 10), N("slant", "Slant", 1, -45, 45, 0),
             N("dur", "Time in (s)", 2, 0.05, 3, 0.3), N("hold", "Hold covered (s)", 2, 0, 3, 0.05), L("ease", "Easing", 2, EASES, 1)
           ],
           presets: [
@@ -384,7 +384,7 @@ var AIO_SCHEMA = (function () {
           ] },
         { key: "boxlay", name: "Glow box (layers)",
           params: [
-            KS("bc", "Box colour", 0, [0.03, 0.03, 0.04]), I("padx", "Box space sideways", 0, 0, 300, 14), I("pady", "Box space up and down", 0, 0, 300, 10),
+            K("bc", "Box colour", 0, [0.03, 0.03, 0.04]), I("padx", "Box space sideways", 0, 0, 300, 14), I("pady", "Box space up and down", 0, 0, 300, 10),
             L("style", "Box leaves", 1, ["Cut away", "Wipe off to the right", "Shrink to nothing"], 1), N("glow", "Box glow", 1, 0, 300, 0),
             N("boxt", "Box time (s)", 2, 0.03, 1, 0.16), N("stagger", "Between layers (s)", 2, 0, 3, 0.25), N("delay", "Start after (s)", 2, 0, 10, 0)
           ],
@@ -432,5 +432,6 @@ var AIO_SCHEMA = (function () {
         return { pos: pos, lines: lines.length, width: widest };
     }
 
+    (function () { for (var q = 0; q < MODULES.length; q++) { for (var r = 0; r < MODULES[q].params.length; r++) { if (MODULES[q].params[r].id === "ease" && MODULES[q].params[r].type === "list") { MODULES[q].params[r].live = true; } } } })();
     return { pathGroup: pathGroup, pathMake: pathMake, pathStr: pathStr, pathParse: pathParse, PATHS: PATHS, arrange: arrange, placeStr: placeStr, placeParse: placeParse, ARRANGE: ARRANGE, captionChunks: captionChunks, captionLayout: captionLayout, MODULES: MODULES, EASES: EASES, ORDERS: ORDERS };
 })();

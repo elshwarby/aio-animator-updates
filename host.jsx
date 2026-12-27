@@ -263,7 +263,7 @@ var AIO_SCHEMA = (function () {
         { key: "trans", name: "Transition",
           params: [
             L("mode", "Plays", 0, ["Cover the screen", "Uncover the screen", "Cover, then uncover"], 2), I("blocks", "Blocks across", 0, 2, 48, 14),
-            L("colmode", "Colours", 0, ["One colour", "Mixed colours"], 1), KS("c1", "Colour 1", 0, WHITE), KS("c2", "Colour 2", 0, [0, 0, 0]), KS("c3", "Colour 3", 0, [0.55, 0.55, 0.57]),
+            L("colmode", "Colours", 0, ["One colour", "Mixed colours"], 1), K("c1", "Colour 1", 0, WHITE), K("c2", "Colour 2", 0, [0, 0, 0]), K("c3", "Colour 3", 0, [0.55, 0.55, 0.57]),
             L("pattern", "Pattern", 1, ["Random", "Left to right", "Top to bottom", "Centre out", "Diagonal"], 0), I("mix", "Randomness %", 1, 0, 100, 100),
             N("dur", "Cover time (s)", 2, 0.05, 3, 0.2), N("hold", "Hold covered (s)", 2, 0, 3, 0.05)
           ],
@@ -293,7 +293,7 @@ var AIO_SCHEMA = (function () {
         { key: "marker", name: "Highlight",
           params: [
             T("text", "Text", 0, "Highlight this", 2), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 400, 110), KS("color", "Text colour", 0, [0.08, 0.08, 0.1]),
-            L("style", "Style", 0, ["Marker", "Selection box", "Underline", "Strike through"], 0), KS("mc", "Marker colour", 0, [1, 0.62, 0.05]),
+            L("style", "Style", 0, ["Marker", "Selection box", "Underline", "Strike through"], 0), K("mc", "Marker colour", 0, [1, 0.62, 0.05]),
             I("padx", "Space sideways", 0, 0, 100, 14), I("pady", "Space up and down", 0, 0, 100, 4), N("skew", "Slant", 1, -30, 30, 0), B("textin", "Text fades in", 1, false),
             N("dur", "Swipe time (s)", 2, 0.05, 3, 0.45), N("delay", "Start after (s)", 2, 0, 5, 0.25), L("ease", "Easing", 2, EASES, 1)
           ],
@@ -325,8 +325,8 @@ var AIO_SCHEMA = (function () {
         { key: "glow", name: "Glow card",
           params: [
             T("text", "Text", 0, "CEO", 2), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 600, 170), KS("color", "Text colour", 0, WHITE),
-            I("bw", "Box width", 0, 40, 3000, 720), I("bh", "Box height", 0, 40, 3000, 420), I("rad", "Corner radius", 0, 0, 300, 14), KS("fill", "Box colour", 0, [0.07, 0.07, 0.09]),
-            I("border", "Border width", 0, 0, 80, 16), KS("bc", "Border colour", 0, WHITE),
+            I("bw", "Box width", 0, 40, 3000, 720), I("bh", "Box height", 0, 40, 3000, 420), I("rad", "Corner radius", 0, 0, 300, 14), K("fill", "Box colour", 0, [0.07, 0.07, 0.09]),
+            I("border", "Border width", 0, 0, 80, 16), K("bc", "Border colour", 0, WHITE),
             N("glow", "Glow strength", 1, 0, 400, 120), N("gr", "Glow size", 1, 0, 300, 90), N("flash", "Flash %", 1, 0, 100, 100),
             N("tilt", "Tilt", 1, -45, 45, 6), N("fs", "From scale %", 1, 20, 400, 130), N("fr", "From turn", 1, -180, 180, -8),
             N("dur", "Duration (s)", 2, 0.05, 4, 0.6), N("delay", "Start after (s)", 2, 0, 5, 0), L("ease", "Easing", 2, EASES, 1), B("out", "Animate out at end", 2, false)
@@ -342,7 +342,7 @@ var AIO_SCHEMA = (function () {
         { key: "boxrev", name: "Glow box",
           params: [
             T("text", "Text", 0, "Logical Thinking", 3), T("font", "Font (PostScript)", 0, ""), I("size", "Font size", 0, 10, 500, 120), KS("color", "Text colour", 0, [0.08, 0.08, 0.1]),
-            KS("bc", "Box colour", 0, [0.03, 0.03, 0.04]), I("padx", "Box space sideways", 0, 0, 120, 14), I("pady", "Box space up and down", 0, 0, 120, 6), I("gap", "Space between words", 0, 0, 300, 34),
+            K("bc", "Box colour", 0, [0.03, 0.03, 0.04]), I("padx", "Box space sideways", 0, 0, 120, 14), I("pady", "Box space up and down", 0, 0, 120, 6), I("gap", "Space between words", 0, 0, 300, 34),
             L("style", "Box leaves", 1, ["Cut away", "Wipe off to the right", "Shrink to nothing"], 1), N("glow", "Box glow", 1, 0, 300, 0),
             N("boxt", "Box time (s)", 2, 0.03, 1, 0.14), N("stagger", "Between words (s)", 2, 0.05, 3, 0.35), N("delay", "Start after (s)", 2, 0, 10, 0)
           ],
@@ -357,7 +357,7 @@ var AIO_SCHEMA = (function () {
         { key: "wipe", name: "Wipe",
           params: [
             L("mode", "Shape", 0, ["Bar sweep", "Edge wipe", "Split open", "Circle in steps", "Shutters"], 0), L("dir", "Direction", 0, ["Left to right", "Right to left", "Top to bottom", "Bottom to top"], 0),
-            KS("c1", "Colour", 0, [0.03, 0.03, 0.04]), I("bar", "Bar width %", 1, 5, 100, 30), I("count", "Stripes / steps", 1, 2, 40, 10), N("slant", "Slant", 1, -45, 45, 0),
+            K("c1", "Colour", 0, [0.03, 0.03, 0.04]), I("bar", "Bar width %", 1, 5, 100, 30), I("count", "Stripes / steps", 1, 2, 40, 10), N("slant", "Slant", 1, -45, 45, 0),
             N("dur", "Time in (s)", 2, 0.05, 3, 0.3), N("hold", "Hold covered (s)", 2, 0, 3, 0.05), L("ease", "Easing", 2, EASES, 1)
           ],
           presets: [
@@ -384,7 +384,7 @@ var AIO_SCHEMA = (function () {
           ] },
         { key: "boxlay", name: "Glow box (layers)",
           params: [
-            KS("bc", "Box colour", 0, [0.03, 0.03, 0.04]), I("padx", "Box space sideways", 0, 0, 300, 14), I("pady", "Box space up and down", 0, 0, 300, 10),
+            K("bc", "Box colour", 0, [0.03, 0.03, 0.04]), I("padx", "Box space sideways", 0, 0, 300, 14), I("pady", "Box space up and down", 0, 0, 300, 10),
             L("style", "Box leaves", 1, ["Cut away", "Wipe off to the right", "Shrink to nothing"], 1), N("glow", "Box glow", 1, 0, 300, 0),
             N("boxt", "Box time (s)", 2, 0.03, 1, 0.16), N("stagger", "Between layers (s)", 2, 0, 3, 0.25), N("delay", "Start after (s)", 2, 0, 10, 0)
           ],
@@ -432,6 +432,7 @@ var AIO_SCHEMA = (function () {
         return { pos: pos, lines: lines.length, width: widest };
     }
 
+    (function () { for (var q = 0; q < MODULES.length; q++) { for (var r = 0; r < MODULES[q].params.length; r++) { if (MODULES[q].params[r].id === "ease" && MODULES[q].params[r].type === "list") { MODULES[q].params[r].live = true; } } } })();
     return { pathGroup: pathGroup, pathMake: pathMake, pathStr: pathStr, pathParse: pathParse, PATHS: PATHS, arrange: arrange, placeStr: placeStr, placeParse: placeParse, ARRANGE: ARRANGE, captionChunks: captionChunks, captionLayout: captionLayout, MODULES: MODULES, EASES: EASES, ORDERS: ORDERS };
 })();
 
@@ -567,10 +568,18 @@ var AIO_SCHEMA = (function () {
         "if(x<=0){return 0;} if(x>=1){return 1;} return Math.pow(2,-10*x)*Math.sin((x*10-0.75)*2.0943951)+1;",
         "return x;"
     ];
-    function easeFn(i) { return "function E(x){x=Math.max(0,Math.min(1,x)); " + EASE_BODY[i] + "}\n"; }
+    // with a context the easing is read from the controller, so it can be changed after the animation is in the comp
+    function easeFn(i, ctx, map) {
+        if (ctx && ctx.m && param(ctx.m, "ease") && param(ctx.m, "ease").live) {
+            var c = "var EI=Math.round(" + ctx.x("ease") + ");" + (map ? "EI=[" + map.join(",") + "][Math.max(0,Math.min(" + (map.length - 1) + ",EI))];" : "") + "\nfunction E(x){x=Math.max(0,Math.min(1,x));switch(EI){", k;
+            for (k = 0; k < EASE_BODY.length; k++) { c += "case " + k + ": " + EASE_BODY[k] + " "; }
+            return c + "default: return x;}}\n";
+        }
+        return "function E(x){x=Math.max(0,Math.min(1,x)); " + EASE_BODY[i] + "}\n";
+    }
     // P goes 0 -> 1 on the way in, and back to 0 at the end when "Animate out" is on
     function progress(ctx, o) {
-        return easeFn(ctx.v.ease) + "var D=Math.max(" + ctx.x("dur") + ",0.001),S=" + ctx.x("stagger") + ",o=" + o + ";\n" +
+        return easeFn(ctx.v.ease, ctx) + "var D=Math.max(" + ctx.x("dur") + ",0.001),S=" + ctx.x("stagger") + ",o=" + o + ";\n" +
             "var P=E((t-o*S)/D);\nif(" + ctx.x("out") + ">0.5){var q=(time-(C.outPoint-D-S)-o*S)/D; if(q>0){P=E(1-q);}}\n";
     }
 
@@ -744,7 +753,7 @@ var AIO_SCHEMA = (function () {
             var centre = (lay.lines - 1) * lead / 2 + mid;
             // lt: seconds since this caption started. a: number of the word being spoken
             var h = ctx.head + "var lt=time-thisLayer.inPoint,s=[" + s.join(",") + "],a=0;\nfor(var k=0;k<s.length;k++){if(lt>=s[k]-0.001){a=k;}}\n";
-            var P = h + easeFn(v.ease) + "var P=E(lt/Math.max(" + x("dur") + ",0.001));\n";
+            var P = h + easeFn(v.ease, ctx) + "var P=E(lt/Math.max(" + x("dur") + ",0.001));\n";
 
             var l = addText(ctx, str, { size: v.size, color: v.color, align: 1, font: v.font, doc: doc, leading: lead, stroke: v.sw, strokeColor: v.sc });
             ctx.add(l, "Caption " + (i + 1)); l.inPoint = from; l.outPoint = to;
@@ -892,7 +901,7 @@ var AIO_SCHEMA = (function () {
             var c = pl[i], l = ctx.comp.layers.add(cardFor(ctx, i, v.cw, v.ch, v.rad));
             l.threeDLayer = true;
             ctx.add(l, "Card " + (i + 1), piv);
-            var h = ctx.head + easeFn(v.ease) + "var D=Math.max(" + x("dur") + ",0.001),S=" + x("stagger") + ";\nvar P=E((t-" + n4(ord[i]) + "*S-" + n4(c[5]) + ")/D);\n" +
+            var h = ctx.head + easeFn(v.ease, ctx) + "var D=Math.max(" + x("dur") + ",0.001),S=" + x("stagger") + ";\nvar P=E((t-" + n4(ord[i]) + "*S-" + n4(c[5]) + ")/D);\n" +
                 "if(" + x("out") + ">0.5){var q=(time-(C.outPoint-D-S)-" + n4(ord[i]) + "*S)/D; if(q>0){P=E(1-q);}}\nvar fl=" + x("drift") + "*Math.sin(t*2+" + i + "*1.7);\n";
             setExp(tf(l, "Position"), h + "[" + n4(c[0]) + "+" + o[0] + "*(1-P)," + n4(c[1]) + "+" + o[1] + "*(1-P)+fl," + n4(-c[4] * 6) + "];");
             setExp(tf(l, "Scale"), h + "var k=" + o[2] / 100 + "+(1-" + o[2] / 100 + ")*P,s=" + n4(c[2]) + "/100*Math.max(0.001,k);\n[s*100,s*100,s*100];");
@@ -1046,7 +1055,7 @@ var AIO_SCHEMA = (function () {
         map.enabled = false;
         for (var i = 0; i < made.length; i++) {
             var m = made[i], ease = [0, 1, 5][v.ease];
-            var body = ctx.head + easeFn(ease) + "var D=Math.max(" + x("dur") + ",0.001),G=" + x("lag") + ",n=" + v.ncol + ",cyc=D+G*n+" + x("hold") + ";\n" +
+            var body = ctx.head + easeFn(ease, ctx, [0, 1, 5]) + "var D=Math.max(" + x("dur") + ",0.001),G=" + x("lag") + ",n=" + v.ncol + ",cyc=D+G*n+" + x("hold") + ";\n" +
                 "var a=t-" + m.u + "*cyc-" + m.j + "*G,P=E(a/D);\n";
             if (m.u === units - 1) { body += "if(" + x("out") + ">0.5){var q=time-(C.outPoint-D-G*n)-" + (v.ncol - m.j) + "*G; if(q>0){P=E(1-q/D);}}\n"; }
             var gw = effect(m.l, "ADBE Gradient Wipe");
@@ -1237,7 +1246,7 @@ var AIO_SCHEMA = (function () {
             rc.property("ADBE Vector Rect Size").setValue([bw + 1.5, bh + 1.5]);
             rc.property("ADBE Vector Rect Position").setValue([-W / 2 + (i % cols + 0.5) * bw, -H / 2 + (Math.floor(i / cols) + 0.5) * bh]);
             var f = g.addProperty("ADBE Vector Graphic - Fill");
-            f.property("ADBE Vector Fill Color").setValue([pal[kc][0], pal[kc][1], pal[kc][2], 1]);
+            setExp(f.property("ADBE Vector Fill Color"), ctx.head + x("c" + (kc + 1)) + ";");
             setExp(grp.property("ADBE Vector Transform Group").property("ADBE Vector Group Opacity"),
                 ctx.head + "var D=Math.max(" + x("dur") + ",0.001),H=" + x("hold") + ",th=" + n4(th) + ",M=" + v.mode + ";\n" +
                 "var pc=t/D,pr=(t-D-H)/D,on;\nif(M==0){on=pc>=th;}else if(M==1){on=!(pc>th);}else{on=(pc>=th)&&!(pr>th);}\non?100:0;");
@@ -1266,7 +1275,7 @@ var AIO_SCHEMA = (function () {
         var l = addText(ctx, str, { size: v.size, color: v.color, align: 1, font: v.font, doc: v.font ? null : ctx.oldDoc }), rc = l.sourceRectAtTime(0, false);
         ctx.add(l, "Text");
         tf(l, "Anchor Point").setValue([rc.left + rc.width / 2, rc.top + rc.height / 2, 0]);
-        var ease = easeFn(v.ease), swipe = ctx.head + ease + "var P=E((t-" + x("delay") + ")/Math.max(" + x("dur") + ",0.001));\n";
+        var ease = easeFn(v.ease, ctx), swipe = ctx.head + ease + "var P=E((t-" + x("delay") + ")/Math.max(" + x("dur") + ",0.001));\n";
         setExp(tf(l, "Opacity"), ctx.head + ease + "(" + x("textin") + ">0.5)?100*E((t-" + x("delay") + ")/0.3):100;");
         var m = ctx.comp.layers.addShape();
         ctx.add(m, v.style === 2 ? "Underline" : v.style === 3 ? "Strike" : "Marker");
@@ -1274,7 +1283,7 @@ var AIO_SCHEMA = (function () {
         var g = m.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group").property("ADBE Vectors Group"), rr = g.addProperty("ADBE Vector Shape - Rect");
         rr.property("ADBE Vector Rect Size").setValue([w, bh]);
         rr.property("ADBE Vector Rect Position").setValue([w / 2, 0]);
-        g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue([v.mc[0], v.mc[1], v.mc[2], 1]);
+        setExp(g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color"), ctx.head + x("mc") + ";");
         tf(m, "Position").setValue([-rc.width / 2 - v.padx, cy, 0]);
         setExp(tf(m, "Scale"), swipe + "[100*P,100];");
         try { setExp(tf(m, "Skew"), ctx.head + x("skew") + ".value;"); } catch (e) { warnings.push("Could not set the slant."); }
@@ -1307,7 +1316,7 @@ var AIO_SCHEMA = (function () {
         var l = addText(ctx, sample, { size: v.size, color: v.color, align: 1, font: v.font, doc: v.font ? null : ctx.oldDoc }), rc = l.sourceRectAtTime(0, false);
         ctx.add(l, "Number");
         tf(l, "Anchor Point").setValue([rc.left + rc.width / 2, rc.top + rc.height / 2, 0]);
-        var P = ctx.head + easeFn(v.ease) + "var P=E((t-" + x("delay") + ")/Math.max(" + x("dur") + ",0.001));\n";
+        var P = ctx.head + easeFn(v.ease, ctx) + "var P=E((t-" + x("delay") + ")/Math.max(" + x("dur") + ",0.001));\n";
         setExp(tf(l, "Position"), P + tail);
         setExp(l.property("ADBE Text Properties").property("ADBE Text Document"), P +
             "var a=" + n4(a) + ",b=" + n4(b) + ",n=Number((a+(b-a)*P).toFixed(" + v.dec + ")),s=Math.abs(n).toFixed(" + v.dec + "),q=s.split('.'),w=q[0],o='';\n" +
@@ -1319,7 +1328,7 @@ var AIO_SCHEMA = (function () {
     function buildGlow(ctx) {
         var v = ctx.v, x = ctx.x, str = String(v.text).replace(/\r\n|\n/g, "\r");
         if (!/\S/.test(str)) { throw say("Type some text first."); }
-        var P = ctx.head + easeFn(v.ease) + "var D=Math.max(" + x("dur") + ",0.001),P=E((t-" + x("delay") + ")/D);\n" +
+        var P = ctx.head + easeFn(v.ease, ctx) + "var D=Math.max(" + x("dur") + ",0.001),P=E((t-" + x("delay") + ")/D);\n" +
             "if(" + x("out") + ">0.5){var q=(time-(C.outPoint-D))/D; if(q>0){P=E(1-q);}}\n";
         var tx = addText(ctx, str, { size: v.size, color: v.color, align: 1, font: v.font, doc: v.font ? null : ctx.oldDoc }), rc = tx.sourceRectAtTime(0, false);
         ctx.add(tx, "Text");
@@ -1329,9 +1338,9 @@ var AIO_SCHEMA = (function () {
         function rect(layer, flash) {
             var g = layer.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group").property("ADBE Vectors Group"), r = g.addProperty("ADBE Vector Shape - Rect");
             r.property("ADBE Vector Rect Size").setValue([v.bw, v.bh]); r.property("ADBE Vector Rect Roundness").setValue(v.rad);
-            if (v.border > 0 && !flash) { var st = g.addProperty("ADBE Vector Graphic - Stroke"); st.property("ADBE Vector Stroke Color").setValue([v.bc[0], v.bc[1], v.bc[2], 1]); st.property("ADBE Vector Stroke Width").setValue(v.border); }
-            var c = flash ? [1, 1, 1] : v.fill;
-            g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue([c[0], c[1], c[2], 1]);
+            if (v.border > 0 && !flash) { var st = g.addProperty("ADBE Vector Graphic - Stroke"); setExp(st.property("ADBE Vector Stroke Color"), ctx.head + x("bc") + ";"); st.property("ADBE Vector Stroke Width").setValue(v.border); }
+            var fp = g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color");
+            if (flash) { fp.setValue([1, 1, 1, 1]); } else { setExp(fp, ctx.head + x("fill") + ";"); }
         }
         rect(bx, false); rect(fl, true);
         tx.parent = bx; fl.parent = bx;
@@ -1384,7 +1393,7 @@ var AIO_SCHEMA = (function () {
             ctx.add(bx, "Box " + (i + 1));
             var bw = wd.w + 2 * v.padx, bh = wd.h + 2 * v.pady, g = bx.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group").property("ADBE Vectors Group");
             g.addProperty("ADBE Vector Shape - Rect").property("ADBE Vector Rect Size").setValue([bw, bh]);
-            g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue([v.bc[0], v.bc[1], v.bc[2], 1]);
+            setExp(g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color"), ctx.head + x("bc") + ";");
             var u = ts + "var u=(t-T0)/B,S=" + v.style + ",ii=Math.min(1,Math.max(0,u/0.4)),oo=Math.min(1,Math.max(0,(u-0.55)/0.45)),s=S==0?1:ii*(1-oo);\n";
             setExp(tf(bx, "Opacity"), u + "(u>=0&&u<=1)?100:0;");
             setExp(tf(bx, "Scale"), u + "S==2?[s*100,s*100]:[s*100,100];");
@@ -1426,7 +1435,7 @@ var AIO_SCHEMA = (function () {
             ctx.add(bx, "Box " + (i + 1), tl);
             var g = bx.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group").property("ADBE Vectors Group");
             g.addProperty("ADBE Vector Shape - Rect").property("ADBE Vector Rect Size").setValue([bw, bh]);
-            g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue([v.bc[0], v.bc[1], v.bc[2], 1]);
+            setExp(g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color"), ctx.head + x("bc") + ";");
             var u = ts + "var u=(t-T0)/B,S=" + v.style + ",ii=Math.min(1,Math.max(0,u/0.4)),oo=Math.min(1,Math.max(0,(u-0.55)/0.45)),s=S==0?1:ii*(1-oo);\n";
             setExp(tf(bx, "Opacity"), u + "(u>=0&&u<=1)?100:0;");
             setExp(tf(bx, "Scale"), u + "S==2?[s*100,s*100]:[s*100,100];");
@@ -1438,13 +1447,13 @@ var AIO_SCHEMA = (function () {
     // ---------------------------------------------------------------- wipe (a coloured shape that crosses the frame)
     function buildWipe(ctx) {
         var v = ctx.v, x = ctx.x, W = ctx.comp.width, H = ctx.comp.height, hz = v.dir < 2, rev = v.dir === 1 || v.dir === 3, ax = hz ? W : H, diag = Math.round(Math.sqrt(W * W + H * H)) + 8, i;
-        var base = ctx.head + easeFn(v.ease) + "var D=Math.max(" + x("dur") + ",0.001),Hd=" + x("hold") + ";\nvar pc=E(t/D),pr=E((t-D-Hd)/D);\n";
+        var base = ctx.head + easeFn(v.ease, ctx) + "var D=Math.max(" + x("dur") + ",0.001),Hd=" + x("hold") + ";\nvar pc=E(t/D),pr=E((t-D-Hd)/D);\n";
         function shape(name, kind, w, h) {
             var l = ctx.comp.layers.addShape(); ctx.add(l, name);
             var g = l.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group").property("ADBE Vectors Group");
             if (kind === "ellipse") { g.addProperty("ADBE Vector Shape - Ellipse").property("ADBE Vector Ellipse Size").setValue([w, h]); }
             else { g.addProperty("ADBE Vector Shape - Rect").property("ADBE Vector Rect Size").setValue([w, h]); }
-            g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue([v.c1[0], v.c1[1], v.c1[2], 1]);
+            setExp(g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color"), ctx.head + x("c1") + ";");
             return l;
         }
         function slant(l) { try { tf(l, "Skew Axis").setValue(hz ? 0 : 90); setExp(tf(l, "Skew"), ctx.head + x("slant") + ".value;"); } catch (e) { warnings.push("Could not set the slant."); } }
@@ -1473,7 +1482,7 @@ var AIO_SCHEMA = (function () {
             var n = v.count, bw = ax / n + 2;
             for (i = 0; i < n; i++) {
                 var fi = n > 1 ? i / (n - 1) : 0, lb = shape("Blind " + (i + 1), "rect", hz ? bw : diag, hz ? diag : bw);
-                var eb = ctx.head + easeFn(v.ease) + "var D=Math.max(" + x("dur") + ",0.001),Hd=" + x("hold") + ",S=0.8,f=" + n4(rev ? 1 - fi : fi) + ";\n" +
+                var eb = ctx.head + easeFn(v.ease, ctx) + "var D=Math.max(" + x("dur") + ",0.001),Hd=" + x("hold") + ",S=0.8,f=" + n4(rev ? 1 - fi : fi) + ";\n" +
                     "var ci=E(Math.min(1,Math.max(0,(t/D)*(1+S)-f*S))),co=E(Math.min(1,Math.max(0,((t-D-Hd)/D)*(1+S)-f*S))),g=ci-co;\n";
                 var cpos = n4((-0.5 + (i + 0.5) / n) * ax);
                 setExp(tf(lb, "Opacity"), eb + "g>0.001?100:0;");
