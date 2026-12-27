@@ -22,7 +22,7 @@
     var UI = {
         text: { name: "Text", main: ["text", "size", "color", "unit", "dur", "stagger", "out"], when: { fc: function (v) { return v.fcOn; }, ws: function (v) { return v.wh !== 0; } } },
         fxtext: { name: "Text presets", main: ["text", "size", "color", "align", "preset"], when: {} },
-        typer: { name: "Typewriter", main: ["text", "size", "color", "cur", "curc", "cps", "gon", "gc", "gs"], when: { gc: function (v) { return v.gon; }, gs: function (v) { return v.gon; }, gr: function (v) { return v.gon; }, gt: function (v) { return v.gon; }, gend: function (v) { return v.gon; } } },
+        typer: { name: "Typewriter", main: ["text", "size", "color", "cur", "curc", "curs", "c3d", "cps", "gon", "gc", "gs"], when: { crx: function (v) { return v.c3d; }, cry: function (v) { return v.c3d; }, gc: function (v) { return v.gon; }, gs: function (v) { return v.gon; }, gr: function (v) { return v.gon; }, gt: function (v) { return v.gon; }, gend: function (v) { return v.gon; } } },
         captions: { name: "Captions", main: ["size", "color", "hl", "max", "y", "mode"], when: { hl: function (v) { return v.mode !== 3; }, sc: function (v) { return v.sw > 0; }, bgc: function (v) { return v.bg; }, bgo: function (v) { return v.bg; }, rad: function (v) { return v.bg || v.mode === 1; } } },
         grid: { name: "Grid", main: ["cols", "rows", "gap", "c1", "c2", "c3", "dur", "stagger"], when: { ws: function (v) { return v.wh !== 0; }, alt: function (v) { return v.sx !== 0; } } },
         match: { name: "Match cut", main: ["word", "size", "hi", "paper", "cuts", "frames"], when: {} },

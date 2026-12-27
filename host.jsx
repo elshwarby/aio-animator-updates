@@ -126,8 +126,8 @@ var AIO_SCHEMA = (function () {
             T("text", "Text", 0, "Typed by hand", 3), T("font", "Font (PostScript)", 0, ""),
             I("size", "Font size", 0, 10, 500, 140), KS("color", "Colour", 0, WHITE),
             L("align", "Align", 0, ["Left", "Centre", "Right"], 1),
-            L("cur", "Cursor", 0, ["Line", "Block", "Underscore", "Picture / comp"], 0), KS("curc", "Cursor colour", 0, RED), I("curs", "Cursor size %", 0, 10, 400, 100),
-            N("cps", "Letters per second", 1, 1, 60, 14), N("curx", "Cursor X", 1, -300, 300, 0), N("cury", "Cursor Y", 1, -300, 300, 0),
+            L("cur", "Cursor", 0, ["Line", "Block", "Underscore", "Picture / comp"], 0), KS("curc", "Cursor colour", 0, RED), N("curs", "Cursor size %", 0, 10, 400, 100), { id: "c3d", label: "3D cursor", sec: 0, type: "bool", def: false, live: false },
+            N("cps", "Letters per second", 1, 1, 60, 14), N("crx", "Cursor tilt X", 1, -360, 360, 0), N("cry", "Cursor turn Y", 1, -360, 360, 0), N("crz", "Cursor rotate Z", 1, -360, 360, 0), N("cspin", "Cursor spin (deg/s)", 1, -720, 720, 0), N("curx", "Cursor X", 1, -300, 300, 0), N("cury", "Cursor Y", 1, -300, 300, 0),
             B("blink", "Blink when waiting", 1, true), B("hide", "Hide cursor at the end", 1, false), N("delay", "Start delay (s)", 2, 0, 10, 0),
             { id: "gon", label: "Glow while typing", sec: 0, type: "bool", def: false, live: false }, K("gc", "Glow colour", 0, [0.2, 0.85, 1]),
             N("gs", "Glow strength", 0, 0, 300, 100), N("gr", "Glow size", 0, 0, 300, 60),
@@ -819,19 +819,29 @@ var AIO_SCHEMA = (function () {
                 "var e=" + x("gend") + ">0.5?Te:Ti,G=t<Ti?0:Math.max(0,Math.min(1,1-(t-e)/Math.max(" + x("gt") + ",0.01)));\nvar A=100-G*100;\n[A,A,A];");
             try { glowFx(gl, 0, ctx.head + x("gr") + ";", ctx.head + x("gs") + "/100*3;"); } catch (eg) { warnings.push("Could not add the Glow effect."); }
         }
-        var cs = v.curs / 100, ch = size * 0.95 * cs, cw = v.cur === 0 ? Math.max(2, size * 0.06 * cs) : size * 0.55 * cs, cl;
+        var ch = size * 0.95, cw = v.cur === 0 ? Math.max(2, size * 0.06) : size * 0.55, cl;
         if (v.cur === 3) {
             var src = ctx.srcs[0]; cl = ctx.comp.layers.add(src); ctx.add(cl, "Cursor");
             tf(cl, "Anchor Point").setValue([0, src.height / 2, 0]);
-            var pc = 100 * ch / Math.max(1, src.height); tf(cl, "Scale").setValue([pc, pc, 100]);
+            var pc = 100 * size / Math.max(1, src.height); setExp(tf(cl, "Scale"), ctx.head + "var s=" + n4(pc) + "*" + x("curs") + "/100;\nvalue.length>2?[s,s,s]:[s,s];");
         } else {
             cl = ctx.comp.layers.addShape(); ctx.add(cl, "Cursor");
-            if (v.cur === 2) { ch = Math.max(3, size * 0.07 * cs); }
+            if (v.cur === 2) { ch = Math.max(3, size * 0.07); }
             var g = cl.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group").property("ADBE Vectors Group"), rr = g.addProperty("ADBE Vector Shape - Rect");
             rr.property("ADBE Vector Rect Size").setValue([cw, ch]);
             rr.property("ADBE Vector Rect Position").setValue([cw / 2, 0]);
             g.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue(v.curc);
+            setExp(tf(cl, "Scale"), ctx.head + "var s=" + x("curs") + ";\nvalue.length>2?[s,s,s]:[s,s];");
         }
+        if (v.c3d) {
+            // a flat layer in 3D space: tilt, turn and spin it from the controls
+            cl.threeDLayer = true; tf(cl, "Position").setValue([0, 0, 0]);
+            try {
+                setExp(tf(cl, "Rotate X"), ctx.head + x("crx") + ";");
+                setExp(tf(cl, "Rotate Y"), ctx.head + x("cry") + "+t*" + x("cspin") + ";");
+                setExp(tf(cl, "Rotate Z"), ctx.head + x("crz") + ";");
+            } catch (e3) { warnings.push("Could not set the 3D rotation."); }
+        } else { try { setExp(tf(cl, "Rotate Z"), ctx.head + x("crz") + "+t*" + x("cspin") + ";"); } catch (e4) { setExp(tf(cl, "Rotation"), ctx.head + x("crz") + "+t*" + x("cspin") + ";"); } }
         var low = v.cur === 2 ? size * 0.38 : 0;
         var pre = ctx.head + "var cps=Math.max(" + x("cps") + ",0.01),d=" + x("delay") + ",X=[" + X.join(",") + "],Y=[" + Y.join(",") + "],N=" + N + ";\n" +
             "var k=t<d?0:Math.min(N,Math.floor((t-d)*cps)+1);\n";
