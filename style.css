@@ -118,3 +118,14 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height
 .ed{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:4px 0 10px}
 .ed label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dim)}
 .ed input{width:100%;box-sizing:border-box;background:#1b1b1e;border:1px solid #2a2a2e;border-radius:5px;color:var(--text);padding:6px 8px;font:inherit;font-size:13px}
+
+.items .folder{grid-column:1/-1;display:flex;align-items:center;gap:4px}
+.items .folder .fhead{flex:1;display:flex;align-items:center;gap:8px;color:var(--text);font-weight:600;padding:4px 2px}
+.items .folder .fhead svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;flex:none}
+.items .folder .fhead b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.items .folder .fhead em{font-style:normal;color:var(--dim);font-size:11px}
+.items .folder .fedit{flex:none;padding:5px;color:var(--dim);border-radius:5px}
+.items .folder .fedit svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;display:block}
+.items .folder .fedit:hover{color:var(--text);background:var(--field)}
+.items .fgrid{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;padding-left:8px;border-left:1px solid var(--line)}
+@media(max-width:760px) and (min-width:641px){.items .fgrid{grid-template-columns:1fr}}

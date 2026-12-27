@@ -3,6 +3,8 @@
     var ICON = {
         captions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M14 15h3M7 11.500h2M12 11.500h5"/>',
         fxtext: '<path d="M5 8V6h12v2M11 6v11M8.500 17h5M19 3v4M17 5h4"/>',
+        folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+        pen: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
         update: '<path d="M12 4v10M8 10l4 4 4-4M5 19h14"/>',
         text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
         match: '<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 17M8 15.5 20 7"/>', carousel: '<rect x="8" y="5" width="8" height="14" rx="1.5"/><path d="M4.5 8v8M19.500 8v8"/>',
@@ -145,6 +147,23 @@
                 S.preset = i; if (tools) { render(); } else { setMany(copy(p[1])); }
             });
         }));
+        if (S.key === "fxtext") {
+            // the presets live in one folder; click to fold it, pencil to give it your own name
+            var fname = ""; try { fname = localStorage.getItem("aio_fxfolder") || ""; } catch (e0) {}
+            fname = fname || "My animations";
+            var kids = [].slice.call(list.children), open = S.fxOpen !== false;
+            var head = el("div", "folder" + (open ? " open" : ""), [
+                el("button", "fhead", [icon("folder"), el("b", "", fname), el("em", "", String(kids.length))], function () { S.fxOpen = !open; render(); }),
+                el("button", "fedit", [icon("pen")], function () {
+                    var inp = el("input"); inp.type = "text"; inp.value = fname; inp.setAttribute("aria-label", "Folder name");
+                    function save() { var n = inp.value.replace(/^\s+|\s+$/g, "").slice(0, 40); try { localStorage.setItem("aio_fxfolder", n); } catch (e1) {} close(); render(); }
+                    inp.onkeydown = function (e) { if (e.key === "Enter") { save(); } };
+                    popup([el("h2", "", "Folder name"), inp, el("div", "btns", [el("button", "btn", "Save", save)])]); layer.querySelector(".btns").style.marginTop = "10px"; inp.focus(); inp.select();
+                })]);
+            head.setAttribute("title", "Rename folder");
+            list.textContent = ""; list.appendChild(head);
+            var grid = el("div", "fgrid", kids); if (!open) { grid.style.display = "none"; } list.appendChild(grid);
+        }
         app.appendChild(el("section", "list", [el("h2", "", tools ? "Tools" : UI[S.key].name), list]));
 
         var set = el("section", "set"); set.id = "set";

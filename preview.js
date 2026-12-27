@@ -435,9 +435,21 @@ var Preview = (function () {
         { u: 1, fy: -140, e: 3, c: 1 }, { u: 1, fy: 140, e: 3, c: 1 }, { u: 1, fx: -160, e: 3, c: 1 }, { u: 0, e: 5, d: 0.01, s: 1.5, c: 1 }, { u: 2, e: 5, d: 0.15, s: 0.4, o: 4 }
     ];
     DRAW.fxtext = function (c, v, t, L) {
-        var k = FXLOOK[v.preset] || FXLOOK[0];
-        DRAW.text(c, { text: v.text, font: v.font, size: v.size, color: v.color, align: v.align, unit: k.u, fx: k.fx || 0, fy: k.fy || 0, fs: 100, fr: 0, fo: k.fo === undefined ? 0 : k.fo, fb: 0, ft: 0, wh: 0, ws: 2, fcOn: !!k.c, fc: [0.94, 0.08, 0.17],
-            dur: k.d || 0.6, stagger: k.s || 0.8, ease: k.e === undefined ? 1 : k.e, order: k.o || 0, out: false }, t, L);
+        var k = FXLOOK[v.preset] || FXLOOK[0], str = String(v.text || " "), lines = str.split(/\r?\n/), size = v.size, lh = size * 1.2;
+        c.font = "600 " + size + "px " + (v.font ? '"' + v.font.split("-")[0] + '",' : "") + '"Segoe UI",system-ui,sans-serif';
+        c.textBaseline = "middle"; c.textAlign = "left";
+        var parts = [], top = -(lines.length - 1) * lh / 2, wide = 0;
+        lines.forEach(function (ln) { wide = Math.max(wide, c.measureText(ln).width); });
+        lines.forEach(function (ln, li) {
+            var toks = k.u === 0 ? ln.split("") : k.u === 1 ? ln.split(/(\s+)/) : [ln], W = c.measureText(ln).width, x0 = v.align === 0 ? -wide / 2 : v.align === 2 ? wide / 2 - W : -W / 2, pre = "";
+            toks.forEach(function (tk) { if (tk.trim()) { parts.push({ s: tk, x: x0 + c.measureText(pre).width, y: top + li * lh }); } pre += tk; });
+        });
+        var n = Math.max(1, parts.length - 1), dur = k.d || 0.6, gap = k.s || 0.8, E = EASE[k.e === undefined ? 1 : k.e];
+        parts.forEach(function (p, i) {
+            var o = k.o === 4 ? rnd(i) : i / n, P = E(cl((t - o * gap) / dur, 0, 1)), A = 1 - P, alpha = k.o === 4 && k.e === 5 ? (P > 0 && P < 1 ? (rnd(i * 7 + Math.floor(t * 30)) > 0.5 ? 1 : 0.1) : P) : cl(P * 3, 0, 1);
+            c.save(); c.globalAlpha = alpha; c.translate((k.fx || 0) * A, (k.fy || 0) * A);
+            c.fillStyle = css(k.c ? mix(v.color, [0.94, 0.08, 0.17], cl(A * 2, 0, 1)) : v.color); c.fillText(p.s, p.x, p.y); c.restore();
+        });
     };
     function vlen(i) { return i < 3 ? 2.6 : i === 3 ? 4.9 : i === 4 ? 2.4 : i === 5 ? 2 : 1e6; }
     function length(key, v, pics) {
