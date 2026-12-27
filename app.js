@@ -1,0 +1,434 @@
+(function () {
+    var MODS = AIO_SCHEMA.MODULES, app = document.getElementById("app"), layer = document.getElementById("layer");
+    var ICON = {
+        captions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M14 15h3M7 11.500h2M12 11.500h5"/>',
+        text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
+        match: '<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 17M8 15.5 20 7"/>', carousel: '<rect x="8" y="5" width="8" height="14" rx="1.5"/><path d="M4.5 8v8M19.500 8v8"/>',
+        reveal: '<path d="M4 4h5v5H4zM9 9h5v5H9zM14 4h6v5h-6zM4 14h5v6H4zM14 14h6v6h-6z"/>', prox: '<circle cx="12" cy="12" r="4"/><circle cx="4.500" cy="12" r="1"/><circle cx="19.500" cy="12" r="1"/><circle cx="12" cy="4.500" r="1"/><circle cx="12" cy="19.500" r="1"/>',
+        three: '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>', tools: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+        trans: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM9 14h6v6H9zM4 14h2v2H4zM18 14h2v2h-2z"/>', echo: '<path d="M6 7h9M8 11h9M10 15h9"/>', marker: '<path d="M4 17h11M6 8h12l-1 5H5z"/>', ticker: '<path d="M5 18V8M10 18V5M15 18v-8M20 18V7"/>',
+        glow: '<rect x="6" y="7" width="12" height="10" rx="2"/><path d="M12 2v2M12 20v2M3 12H1M23 12h-2"/>',
+        boxrev: '<rect x="3" y="9" width="8" height="6" rx="1"/><path d="M14 9h7M14 15h5"/>',
+        wipe: '<path d="M4 5h4v14H4zM11 5h2v14h-2zM16 5h4v14h-4z"/>', whip: '<path d="M3 8h12M6 12h15M3 16h10"/>',
+        open: '<path d="m9 6 6 6-6 6"/>'
+    };
+    // What the page shows for each category. main = always visible, the rest sits under "More settings".
+    var UI = {
+        text: { name: "Text", main: ["text", "size", "color", "unit", "dur", "stagger", "out"], when: { fc: function (v) { return v.fcOn; }, ws: function (v) { return v.wh !== 0; } } },
+        captions: { name: "Captions", main: ["size", "color", "hl", "max", "y", "mode"], when: { hl: function (v) { return v.mode !== 3; }, sc: function (v) { return v.sw > 0; }, bgc: function (v) { return v.bg; }, bgo: function (v) { return v.bg; }, rad: function (v) { return v.bg || v.mode === 1; } } },
+        grid: { name: "Grid", main: ["cols", "rows", "gap", "c1", "c2", "c3", "dur", "stagger"], when: { ws: function (v) { return v.wh !== 0; }, alt: function (v) { return v.sx !== 0; } } },
+        match: { name: "Match cut", main: ["word", "size", "hi", "paper", "cuts", "frames"], when: {} },
+        carousel: { name: "Carousel", main: ["count", "cw", "ch", "gap", "speed", "cs", "curve", "hold"], when: { move: function (v) { return v.hold && v.layout < 6; }, hold: function (v) { return v.layout < 6; }, rows: function (v) { return v.layout === 6 || v.layout === 7; }, ang: function (v) { return v.layout < 6 || v.layout === 9; }, closed: function (v) { return v.layout === 9; }, curve: function (v) { return v.layout === 9; }, orient: function (v) { return v.layout === 9; }, ss: function (v) { return v.layout < 6; }, so: function (v) { return v.layout < 6; }, depth: function (v) { return v.layout < 6; }, gap: function (v) { return v.layout !== 8 && v.layout !== 9; }, speed: function (v) { return v.layout !== 8; }, cs: function (v) { return v.layout !== 8; }, sb: function (v) { return v.layout < 6; }, enter: function (v) { return v.layout === 8; }, float: function (v) { return v.layout === 8; } } },
+        reveal: { name: "Pixel reveal", main: ["fill", "blocks", "ncol", "c1", "c2", "c3", "dur"], when: { w: function (v) { return !v.full; }, h: function (v) { return !v.full; }, c1: function (v) { return v.ncol > 0; }, c2: function (v) { return v.ncol > 1; }, c3: function (v) { return v.ncol > 2; }, lag: function (v) { return v.ncol > 0; } } },
+        prox: { name: "Proximity", main: ["text", "size", "space", "cf", "cn", "rad", "near"], when: { space: function (v) { return v.el !== 3; }, cols: function (v) { return v.el !== 3; }, rows: function (v) { return v.el !== 3; }, pw: function (v) { return v.path !== 3; }, ph: function (v) { return v.path < 2; }, ps: function (v) { return v.path !== 3; } } },
+        three: { name: "3D shapes", main: ["w", "h", "d", "c1", "c2", "vy"], when: { h: function (v) { return v.shape < 2; }, d: function (v) { return v.shape === 0; }, round: function (v) { return v.shape === 0; }, sides: function (v) { return v.shape === 1; }, dots: function (v) { return v.shape === 3; }, ds: function (v) { return v.shape === 3; }, stripes: function (v) { return v.shape === 2; }, edge: function (v) { return v.shape < 2; }, boom: function (v) { return v.shape !== 2; }, shade: function (v) { return v.shape !== 2; } } },
+        trans: { name: "Transition", main: ["mode", "blocks", "colmode", "c1", "c2", "c3", "dur"], when: { c2: function (v) { return v.colmode === 1; }, c3: function (v) { return v.colmode === 1; } } },
+        echo: { name: "Echo text", main: ["text", "size", "color", "trail", "copies", "dx", "dy", "dur"], when: {} },
+        marker: { name: "Highlight", main: ["text", "size", "color", "style", "mc", "dur", "delay"], when: {} },
+        ticker: { name: "Number ticker", main: ["from", "to", "pre", "suf", "size", "color", "mode", "dur"], when: { slide: function (v) { return v.mode === 1; } } },
+        glow: { name: "Glow card", main: ["text", "size", "color", "bw", "bh", "fill", "glow", "dur"], when: { bc: function (v) { return v.border > 0; } } },
+        boxrev: { name: "Glow box", main: ["text", "size", "color", "bc", "style", "boxt", "stagger"], when: {} },
+        wipe: { name: "Wipe", main: ["mode", "dir", "c1", "dur", "hold"], when: { bar: function (v) { return v.mode === 0; }, count: function (v) { return v.mode === 3 || v.mode === 4; }, slant: function (v) { return v.mode < 2; }, dir: function (v) { return v.mode !== 3; }, hold: function (v) { return v.mode > 0; } } },
+        whip: { name: "Whip", main: ["blur", "angle", "zoom", "dur"], when: {} }
+    };
+    var isText = function (v) { return v.el === 2 || v.el === 3; }; UI.prox.when.text = isText; UI.prox.when.font = isText;
+    ["word", "size", "fonts", "paper", "ink", "hi", "vary", "blur"].forEach(function (k) { UI.match.when[k] = function (v) { return v.mode === 0; }; });
+    UI.prox.when.cf = UI.prox.when.cn = function (v) { return v.el !== 4; };
+    // these are replaced by the picture strip or colour cards
+    var HIDE = { carousel: ["place", "path"], echo: ["order"], match: ["mode", "pic", "px", "py", "pz", "pr"] };
+    var NAMES = { dur: "Duration (s)", stagger: "Delay between", ease: "Movement feel", order: "Starts from", out: "Animate out too", unit: "One by one", color: "Colour", ncol: "Colour layers", cuts: "Cuts", frames: "Frames per cut", size: "Size", c2: "Colour 2", vy: "Spin", rad: null, near: "Grow to %", space: "Spacing", cf: "Colour", cn: "Colour near", w: "Width", fill: "Box colour" };
+    var TOOLS = [["Wide comp", "1920 x 1080, for YouTube"], ["Vertical comp", "1080 x 1920, for Reels and TikTok"], ["Square comp", "1080 x 1080, for posts"], ["Centre the anchor point", "Selected layers turn and scale from their middle"], ["Stagger layers", "Selected layers start 3 frames after each other"], ["Smooth keyframes", "Selected keyframes ease in and out"], ["Add camera", "Move around your 3D shapes"]];
+
+    var S = { psel: 0, sel: 0, editUntil: 0, key: null, preset: 0, vals: null, pics: [], rig: null, found: null, more: false, busy: false, focus: null };
+
+    // ------------------------------------------------------------ After Effects
+    var chain = Promise.resolve();
+    function lit(v) { return JSON.stringify(v).replace(/[\u007f-\uffff]/g, function (c) { return "\\u" + ("0000" + c.charCodeAt(0).toString(16)).slice(-4); }); }
+    function call(name) {
+        var code = "AIO." + name + "(" + Array.prototype.slice.call(arguments, 1).map(lit).join(",") + ")";
+        var p = chain.then(function () {
+            return new Promise(function (ok, no) {
+                if (!window.__adobe_cep__) { no(new Error("Open this panel inside After Effects.")); return; }
+                window.__adobe_cep__.evalScript(code, function (r) {
+                    var o; try { o = JSON.parse(r); } catch (e) { no(new Error("After Effects did not answer (" + r + "). Restart it and try again.")); return; }
+                    if (!o.ok) { no(new Error(o.error)); return; }
+                    if (o.warnings && o.warnings.length) { toast(o.warnings[0], true); }
+                    ok(o.data);
+                });
+            });
+        });
+        chain = p.catch(function () {});
+        return p;
+    }
+    var tt;
+    function toast(msg, bad) { var t = document.getElementById("toast"); t.textContent = msg; t.className = "on" + (bad ? " bad" : ""); clearTimeout(tt); tt = setTimeout(function () { t.className = ""; }, bad ? 9000 : 2600); }
+    function fail(e) { toast(e.message, true); }
+
+    // ------------------------------------------------------------ small helpers
+    function el(tag, cls, kids, on) {
+        var e = document.createElement(tag); if (cls) { e.className = cls; }
+        [].concat(kids || []).forEach(function (k) { if (k !== null) { e.appendChild(typeof k === "string" ? document.createTextNode(k) : k); } });
+        if (on) { e.onclick = on; } return e;
+    }
+    function icon(n) { var s = document.createElement("span"); s.innerHTML = '<svg viewBox="0 0 24 24">' + ICON[n] + "</svg>"; return s.firstChild; }
+    function modOf(key) { return MODS.filter(function (m) { return m.key === key; })[0]; }
+    function copy(o) { return JSON.parse(JSON.stringify(o)); }
+    function presetVals(m, i) { var v = {}; m.params.forEach(function (p) { v[p.id] = copy(p.def); }); return Object.assign(v, copy(m.presets[i][1])); }
+    function canvas(get, small) { var c = el("canvas"); c.player = Preview.add(c, get, small); return c; }
+    var imgs = {};
+    function images() {
+        return S.pics.map(function (p) {
+            if (!imgs[p.id]) { var i = new Image(); i.src = fileUrl(p.path); i.onload = function () { i.ok = true; }; imgs[p.id] = i; }
+            return imgs[p.id].ok ? imgs[p.id] : [0.45, 0.46, 0.5];
+        });
+    }
+    function fileUrl(p) { return p ? "file:///" + encodeURI(p.replace(/\\/g, "/")).replace(/^\/+/, "").replace(/#/g, "%23").replace(/\?/g, "%3F") : ""; }
+
+    // ------------------------------------------------------------ the one page: icons | list | preview + settings
+    var saved = {};
+    function choose(key) {
+        if (S.key && S.key !== "tools") { saved[S.key] = { vals: S.vals, preset: S.preset }; }
+        S.key = key; S.rig = null; S.focus = null; waiting = []; wantPics = false;
+        if (key === "tools") { S.preset = 0; S.vals = null; }
+        else { var k = saved[key]; S.preset = k ? k.preset : 0; S.vals = k ? k.vals : presetVals(modOf(key), 0); }
+        render();
+    }
+    function openFound() {
+        var f = S.found, m = modOf(f.key); S.key = f.key; S.vals = f.vals; S.pics = f.pics; S.rig = f.id; S.focus = null; waiting = []; wantPics = false;
+        S.preset = -1; m.presets.forEach(function (p, i) { if (S.preset < 0 && Object.keys(p[1]).every(function (k) { return f.vals[k] === p[1][k]; })) { S.preset = i; } });
+        render();
+    }
+
+    var big;
+    function render() {
+        app.textContent = "";
+        app.appendChild(el("nav", "rail", Object.keys(UI).concat("tools").map(function (k) {
+            var b = el("button", S.key === k ? "on" : "", [icon(k), el("span", "", k === "tools" ? "Tools" : UI[k].name)], function () { if (S.key !== k) { choose(k); } });
+            b.setAttribute("aria-pressed", S.key === k); return b;
+        })));
+        var tools = S.key === "tools", m = tools ? null : modOf(S.key), rows = tools ? TOOLS : m.presets;
+        var list = el("div", "items", rows.map(function (p, i) {
+            var v = tools ? { i: i } : presetVals(m, i);
+            if (S.key === "text") { v.text = p[0] === "Words slide" ? "One two" : "Abcde"; v.size = 420; }
+            if (S.key === "echo") { v.text = "No\nLimits"; v.size = 330; }
+            if (S.key === "glow") { v.size = 260; v.bw = 900; v.bh = 560; }
+            if (S.key === "boxrev") { v.text = "Word"; v.size = 330; }
+            if (S.key === "marker") { v.text = "Mark"; v.size = 380; }
+            if (S.key === "ticker") { v.size = Math.min(v.size, 340); if (v.mode === 1) { v.slide = 0; } v.label = ""; }
+            if (S.key === "captions") { v.cues = [[0, 1.5, "Say it loud"]]; v.max = Math.min(3, v.max); v.size = v.max === 1 ? 460 : 290; v.sw *= 2.2; v.y = 50; v.width = 100; v.rad = 40; }
+            var zoom = S.key === "three" ? 1.7 : S.key === "carousel" ? (v.layout >= 6 ? 0.9 : 1.2) : 1;
+            return el("button", i === S.preset ? "on" : "", [canvas(function () { return { key: tools ? "tool" : m.key, vals: v, pics: [], zoom: zoom }; }, true), el("span", "", p[0])], function () {
+                S.preset = i; if (tools) { render(); } else { setMany(copy(p[1])); }
+            });
+        }));
+        app.appendChild(el("section", "list", [el("h2", "", tools ? "Tools" : UI[S.key].name), list]));
+
+        var set = el("section", "set"); set.id = "set";
+        big = canvas(function () { var fr = !tools && S.key === "carousel" && S.vals.layout === 8, pa = !tools && S.key === "carousel" && S.vals.layout === 9; return tools ? { key: "tool", vals: { i: S.preset }, pics: [] } : { key: S.key, vals: fr ? Object.assign({}, S.vals, { sel: S.sel }) : pa ? Object.assign({}, S.vals, { showPath: true, psel: S.psel }) : S.vals, pics: images(), frame: S.frame, still: fr && performance.now() < S.editUntil }; });
+        sizeStage(); dragging();
+        app.appendChild(el("main", "detail", [
+            el("div", "slot"),
+            el("header", "bar", [el("h1", "", S.preset >= 0 ? rows[S.preset][0] : UI[S.key].name), el("button", "icon", "Replay", function () { big.player.restart(); }),
+                tools ? null : el("button", "icon", "Reset", function () { var v = presetVals(m, Math.max(0, S.preset)), keep = S.vals; ["pic", "px", "py", "pz", "pr", "cues"].forEach(function (k) { if (k in v) { v[k] = keep[k]; } }); setMany(v); })]),
+            el("div", "body", [el("div", "stage", big), set]),
+            el("footer", "foot")
+        ]));
+        if (tools) { set.appendChild(el("p", "lead", TOOLS[S.preset][1] + ".")); } else { settings(); }
+        foot(); found();
+        var on = list.querySelector(".on"); if (on) { on.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    }
+    // the preview has the same shape as the open comp; tall ones stay small enough to leave room for settings
+    function sizeStage() { var f = S.key !== "tools" && S.frame || [1920, 1080]; big.style.width = f[0] / f[1] < 1.5 ? "min(100%, " + Math.round((innerWidth >= 1000 ? 520 : 280) * f[0] / f[1]) + "px)" : "100%"; }
+    window.addEventListener("resize", sizeStage);
+    // offer to edit an animation of ours that is selected in the timeline
+    function found() {
+        var s = document.querySelector(".slot"); if (!s) { return; } s.textContent = "";
+        if (S.found && S.found.id !== S.rig) { s.appendChild(el("div", "found", [el("p", "", "You selected a " + UI[S.found.key].name + " animation."), el("button", "btn", "Edit it", openFound)])); }
+    }
+    function needsPics() { return !S.pics.length && ((S.key === "match" && S.vals.mode === 1) || (S.key === "prox" && S.vals.el === 4)); }
+    function needsCues() { return S.key === "captions" && !S.vals.cues.length; }
+    function foot() {
+        var f = document.querySelector(".foot"); if (!f) { return; } f.textContent = "";
+        if (S.key === "tools") { f.appendChild(el("button", "main", "Run", function () { var n = TOOLS[S.preset][0]; call("tool", S.preset).then(function () { toast("Done: " + n); }, fail); })); return; }
+        if (S.rig) {
+            f.appendChild(el("div", "linked" + (S.busy ? " busy" : ""), [el("b"), S.busy ? "Updating..." : "In timeline, updates live"]));
+            f.appendChild(el("button", "btn", "Add another", function () { S.rig = null; S.focus = null; create(); }));
+            f.appendChild(el("button", "btn", "Remove", function () { call("remove", S.rig).then(function () { S.rig = null; toast("Removed. Ctrl+Z in After Effects brings it back."); foot(); settings(); }, fail); }));
+        } else {
+            var b = el("button", "main", S.busy ? "Adding..." : needsPics() ? "Choose pictures" : needsCues() ? "Choose subtitles" : "Add to timeline", needsPics() ? importPics : needsCues() ? openSubs : create); b.disabled = S.busy; f.appendChild(b);
+        }
+    }
+
+
+    // ------------------------------------------------------------ free carousel: place every card yourself
+    function cards() { var v = S.vals; return AIO_SCHEMA.placeParse(v.place, Math.min(v.count, 16), v.cw, v.ch); }
+    function saveCards(a, quiet) { S.vals.place = AIO_SCHEMA.placeStr(a); S.editUntil = performance.now() + 1800; if (quiet) { return; } push(["place"]); }
+    function cardEditor() {
+        var v = S.vals, a = cards(), n = a.length; S.sel = Math.min(S.sel, n - 1);
+        var arr = el("div", "seg wide", AIO_SCHEMA.ARRANGE.map(function (t, k) { return el("button", "", t, function () { saveCards(AIO_SCHEMA.arrange(k, n, v.cw, v.ch)); }); }));
+        var chips = el("div", "chips", a.map(function (c, i) { return el("button", i === S.sel ? "on" : "", String(i + 1), function () { S.sel = i; S.editUntil = performance.now() + 1800; settings(); }); }));
+        var c = a[S.sel], fields = [["Across", 0, 1], ["Up / down", 1, 1], ["Size %", 2, 1], ["Turn", 3, 1], ["Front order", 4, 1], ["Comes in later (s)", 5, 0.05]];
+        var ed = el("div", "ed", fields.map(function (f) {
+            var i = el("input"); i.type = "number"; i.step = f[2]; i.value = c[f[1]]; i.setAttribute("aria-label", "Card " + (S.sel + 1) + " " + f[0]);
+            i.onchange = function () { var q = Number(i.value); if (!isFinite(q)) { i.value = c[f[1]]; return; } if (f[1] === 2) { q = Math.max(5, q); } if (f[1] === 5) { q = Math.max(0, q); } a[S.sel][f[1]] = q; saveCards(a); };
+            return el("label", "", [f[0], i]);
+        }));
+        return el("div", "pics", [el("p", "hint", "Drag a card in the preview to move it. Mouse wheel changes its size, Shift + wheel turns it. Up to 16 cards."), el("h2", "", "Arrange all cards like"), arr, el("h2", "", "Card " + (S.sel + 1)), chips, ed]);
+    }
+
+    function pathPts() { return AIO_SCHEMA.pathParse(S.vals.path); }
+    function savePath(a, quiet) { S.vals.path = AIO_SCHEMA.pathStr(a); if (!quiet) { push(["path"]); } }
+    function pathEditor() {
+        var a = pathPts();
+        var kinds = el("div", "seg wide", AIO_SCHEMA.PATHS.map(function (t, k) { return el("button", "", t, function () { S.psel = 0; var c = k === 1 || k === 4; S.vals.closed = c; savePath(AIO_SCHEMA.pathMake(k), true); push(["path", "closed"]); }); }));
+        var add = el("button", "btn", "Add a point", function () { var n = a.length, p = a[n - 1], q = a[n - 2] || p; if (n < 12) { a.push([Math.round((p[0] + (p[0] - q[0]) * 0.8)), Math.round(p[1] + (p[1] - q[1]) * 0.8)]); S.psel = a.length - 1; savePath(a); } });
+        var del = el("button", "btn", "Remove last point", function () { if (a.length > 3) { a.pop(); S.psel = Math.min(S.psel, a.length - 1); savePath(a); } });
+        return el("div", "pics", [el("p", "hint", "All cards ride ONE path. Drag the dots here to bend it. After it is in the timeline, move the Path point crosshairs of the controller layer in the comp window, or use the sliders in its Effect Controls."), el("h2", "", "Start from a shape"), kinds, el("div", "row", [add, del])]);
+    }
+    function dragging() {
+        var drag = null, tm;
+        function spot(e) { var r = big.getBoundingClientRect(), f = S.frame || [1920, 1080]; return [(e.clientX - r.left) / r.width * f[0] - f[0] / 2, (e.clientY - r.top) / r.height * f[1] - f[1] / 2]; }
+        function free() { return S.key === "carousel" && S.vals && S.vals.layout === 8; }
+        function onPath() { return S.key === "carousel" && S.vals && S.vals.layout === 9; }
+        function near(p) { var a = pathPts(), best = -1, bd = 90 * 90; a.forEach(function (q, i) { var d = (q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]); if (d < bd) { bd = d; best = i; } }); return best; }
+        function hit(p) {
+            var v = S.vals, a = cards(), idx = a.map(function (c, i) { return i; }).sort(function (q, w) { return a[q][4] - a[w][4]; }); // front first
+            for (var k = 0; k < idx.length; k++) {
+                var c = a[idx[k]], dx = p[0] - c[0], dy = p[1] - c[1], r = -c[3] * Math.PI / 180, x = dx * Math.cos(r) - dy * Math.sin(r), y = dx * Math.sin(r) + dy * Math.cos(r);
+                if (Math.abs(x) <= v.cw / 2 * c[2] / 100 && Math.abs(y) <= v.ch / 2 * c[2] / 100) { return idx[k]; }
+            }
+            return -1;
+        }
+        big.style.touchAction = "none";
+        big.addEventListener("pointerdown", function (e) {
+            if (onPath()) { var pp = spot(e), j = near(pp); if (j >= 0) { S.psel = j; drag = { path: true, i: j, a: pathPts() }; big.setPointerCapture(e.pointerId); e.preventDefault(); } return; }
+            if (!free()) { return; } var p = spot(e), i = hit(p); if (i < 0) { return; }
+            S.sel = i; var c = cards()[i]; drag = { i: i, dx: p[0] - c[0], dy: p[1] - c[1], a: cards() }; S.editUntil = performance.now() + 1800; big.setPointerCapture(e.pointerId); e.preventDefault();
+        });
+        big.addEventListener("pointermove", function (e) {
+            if (onPath()) { if (drag && drag.path) { var q = spot(e); drag.a[drag.i] = [Math.round(q[0]), Math.round(q[1])]; savePath(drag.a, true); } else { big.style.cursor = near(spot(e)) >= 0 ? "grab" : ""; } return; }
+            if (!free()) { big.style.cursor = ""; return; }
+            if (!drag) { big.style.cursor = hit(spot(e)) >= 0 ? "grab" : ""; return; }
+            var p = spot(e); drag.a[drag.i][0] = Math.round(p[0] - drag.dx); drag.a[drag.i][1] = Math.round(p[1] - drag.dy); saveCards(drag.a, true);
+        });
+        function up() { if (!drag) { return; } var a = drag.a, pth = drag.path; drag = null; if (pth) { savePath(a); } else { saveCards(a); } }
+        big.addEventListener("pointerup", up); big.addEventListener("pointercancel", up);
+        big.addEventListener("wheel", function (e) {
+            if (!free()) { return; } e.preventDefault(); var a = cards(), c = a[S.sel]; if (!c) { return; }
+            if (e.shiftKey) { c[3] = Math.round(c[3] + (e.deltaY > 0 ? 3 : -3)); } else { c[2] = Math.max(5, Math.round(c[2] * (e.deltaY > 0 ? 0.95 : 1.05))); }
+            saveCards(a, true); clearTimeout(tm); tm = setTimeout(function () { push(["place"]); }, 350);
+        }, { passive: false });
+    }
+
+    // ------------------------------------------------------------ settings
+    function settings() {
+        var box = document.getElementById("set"); if (!box) { return; }
+        var y = box.scrollTop, cy = box.querySelector(".cues"), m = modOf(S.key), u = UI[S.key], hide = HIDE[S.key] || [], cyTop = cy ? cy.scrollTop : 0; box.textContent = "";
+        function shown(p) {
+            if (hide.indexOf(p.id) >= 0 || (u.when[p.id] && !u.when[p.id](S.vals))) { return false; }
+            if (S.pics.length && ((/^c[123]$/.test(p.id) && (S.key === "grid" || S.key === "carousel")) || p.id === "fill")) { return false; }
+            return true;
+        }
+        if (m.pics && !(S.key === "match" && S.vals.mode === 0) && !(S.key === "prox" && S.vals.el !== 4) && !(S.key === "three" && (S.vals.shape === 1 || S.vals.shape === 3))) { box.appendChild(picBox()); }
+        if (S.key === "captions") { box.appendChild(subsBox()); }
+        if (S.key === "carousel" && S.vals.layout === 8) { box.appendChild(cardEditor()); }
+        if (S.key === "carousel" && S.vals.layout === 9) { box.appendChild(pathEditor()); }
+        u.main.forEach(function (id) { var p = m.params.filter(function (q) { return q.id === id; })[0]; if (shown(p)) { box.appendChild(row(p)); } });
+        box.appendChild(el("button", "more" + (S.more ? " open" : ""), [icon("open"), "More settings"], function () { S.more = !S.more; settings(); }));
+        if (S.more) {
+            ["Look", "Movement", "Timing"].forEach(function (h, s) {
+                var r = m.params.filter(function (p) { return p.sec === s && u.main.indexOf(p.id) < 0 && shown(p); });
+                if (r.length) { box.appendChild(el("h2", "", h)); r.forEach(function (p) { box.appendChild(row(p)); }); }
+            });
+        }
+        box.scrollTop = y; if (cy && box.querySelector(".cues")) { box.querySelector(".cues").scrollTop = cyTop; }
+    }
+    function row(p) {
+        var v = S.vals, name = (S.key !== "prox" || p.id !== "size") && NAMES[p.id] || p.label;
+        if (S.key === "carousel" && p.id === "count" && (v.layout === 6 || v.layout === 7)) { name = "Cards per row"; } if (S.key === "carousel" && v.layout === 9 && p.id === "ang") { name = "Extra turn"; } if (S.key === "carousel" && v.layout === 9 && p.id === "cs") { name = "Size of ALL cards %"; } if (S.key === "three" && p.id === "c2") { name = "Shadow colour"; } if (S.key === "three" && p.id === "w" && v.shape) { name = "Size"; }
+        if (S.key === "grid" && p.id === "c1" || S.key === "carousel" && p.id === "c1") { name = "Colour 1"; }
+        var lab = el("label", "", name), r = el("div", "row", lab), c;
+        if (p.type === "num") {
+            var fix = function (n) { return p.whole ? Math.round(n) : Math.round(n * 100) / 100; };
+            var sl = el("input"); sl.type = "range"; sl.min = p.min; sl.max = p.max; sl.step = p.whole ? 1 : (p.max - p.min <= 10 ? 0.01 : 1); sl.setAttribute("aria-label", name);
+            var nb = el("input", "num"); nb.type = "text"; nb.setAttribute("aria-label", name + " value");
+            var show = function () { var n = fix(v[p.id]); nb.value = n; sl.value = n; sl.style.setProperty("--p", Math.max(0, Math.min(100, (n - p.min) / (p.max - p.min) * 100)) + "%"); };
+            sl.oninput = function () { v[p.id] = Number(sl.value); show(); };
+            sl.onchange = function () { push([p.id]); };
+            nb.onchange = function () { var n = parseFloat(nb.value.replace(",", ".")); if (isNaN(n)) { show(); return; } n = fix(n); if (!p.live) { n = Math.max(p.min, Math.min(p.max, n)); } v[p.id] = n; show(); push([p.id]); };
+            nb.onfocus = function () { nb.select(); }; nb.onkeydown = function (e) { if (e.key === "Enter") { nb.blur(); } };
+            show(); r.appendChild(sl); r.appendChild(nb); return r;
+        }
+        if (p.type === "bool") {
+            c = el("button", "switch" + (v[p.id] ? " on" : ""), null, function () { v[p.id] = !v[p.id]; c.className = "switch" + (v[p.id] ? " on" : ""); c.setAttribute("aria-checked", v[p.id]); push([p.id]); });
+            c.setAttribute("role", "switch"); c.setAttribute("aria-checked", !!v[p.id]); c.setAttribute("aria-label", name);
+        } else if (p.type === "list") {
+            r.className = "row top";
+            c = el("div", "seg wide", p.items.map(function (t, i) { return el("button", v[p.id] === i ? "on" : "", p.id === "ease" ? [curve(S.key === "reveal" ? [0, 1, 5][i] : i), t] : t, function () { v[p.id] = i; push([p.id]); }); }));
+        } else if (p.type === "color") {
+            var d = el("button", "dot", null, function () { colour(v[p.id], function (n) { v[p.id] = n; d.style.background = Preview.css(n); push([p.id]); }); });
+            d.style.background = Preview.css(v[p.id]); d.setAttribute("aria-label", name); c = d;
+        } else {
+            c = el(p.lines > 1 ? "textarea" : "input", "wide"); if (p.lines > 1) { c.rows = 2; r.className = "row top"; } else { c.type = "text"; }
+            c.dir = "auto"; c.value = v[p.id]; c.setAttribute("aria-label", name);
+            if (p.id === "font") { c.placeholder = "Leave empty: use the Character panel"; }
+            var tm; c.oninput = function () {
+                v[p.id] = c.value;
+                // Arabic letters join, so splitting them one by one would break the word
+                if (S.key === "text" && p.id === "text" && v.unit === 0 && /[\u0600-\u06FF]/.test(c.value)) { v.unit = 1; push(["unit"], true); toast("Arabic text moves word by word so the letters stay joined."); }
+                clearTimeout(tm); if (c.value) { tm = setTimeout(function () { push([p.id], true); }, 700); }
+            };
+        }
+        r.appendChild(c); return r;
+    }
+    function curve(i) {
+        var d = "", k; for (k = 0; k <= 24; k++) { d += (k ? "L" : "M") + (3 + k * 1.2).toFixed(1) + " " + (20 - Preview.ease(i, k / 24) * 13).toFixed(1); }
+        var s = document.createElement("span"); s.innerHTML = '<svg class="curve" viewBox="0 0 35 24"><path d="' + d + '"/></svg>'; return s.firstChild;
+    }
+    function setMany(vals) {
+        if (S.key === "text" && vals.unit === 0 && /[\u0600-\u06FF]/.test(vals.text || S.vals.text)) { vals.unit = 1; }
+        var ids = Object.keys(vals).filter(function (k) { return JSON.stringify(vals[k]) !== JSON.stringify(S.vals[k]); });
+        ids.forEach(function (k) { S.vals[k] = vals[k]; });
+        render(); if (ids.length) { push(ids); }
+    }
+
+    // ------------------------------------------------------------ sending changes
+    var waiting = [], wantPics = false, sending = false;
+    function push(ids, quiet) {
+        if (!quiet) { settings(); } if (big && ids.some(function (k) { return ["pic", "px", "py", "pz", "pr"].indexOf(k) < 0; })) { big.player.restart(); }
+        if (!S.rig) { foot(); return; }
+        ids.forEach(function (k) { if (waiting.indexOf(k) < 0) { waiting.push(k); } });
+        send();
+    }
+    function send() {
+        if (sending || (!waiting.length && !wantPics) || needsPics() || needsCues()) { return; } // held until pictures or subtitles are chosen
+        var ids = waiting, pc = wantPics, rig = S.rig; waiting = []; wantPics = false; if (!rig) { return; }
+        if (tooMany()) { return; }
+        sending = true; S.busy = true; foot();
+        call("change", rig, S.key, S.vals, picIds(), ids, pc).then(function (d) { if (d.gone && S.rig === rig) { S.rig = null; toast("That animation is no longer in the timeline. Add it again."); } }, fail)
+            .then(function () { sending = false; S.busy = false; foot(); send(); });
+    }
+    function picIds() { return S.pics.map(function (p) { return p.id; }); }
+    function tooMany() {
+        var v = S.vals, n = S.key === "grid" || (S.key === "prox" && v.el !== 3) ? v.cols * v.rows : S.key === "match" && v.mode === 0 ? v.cuts * 8 : 0;
+        if (S.key === "captions") { n = AIO_SCHEMA.captionChunks(v.cues, v.max, false).length * (1 + (v.mode === 1 ? 1 : 0) + (v.bg ? 1 : 0)); if (n > 600) { toast("That makes " + n + " layers. Raise Words on screen, or split the subtitles into parts.", true); return true; } return false; }
+        if (n > 400) { toast("That makes " + n + " layers, too many for After Effects. Keep it under 400.", true); return true; } return false;
+    }
+    function create() {
+        if (tooMany() || S.busy) { return; } S.busy = true; foot();
+        call("create", S.key, S.vals, picIds()).then(function (d) {
+            S.busy = false; if (d.needComp) { foot(); askComp(); return; }
+            S.rig = d.id; foot(); settings(); sync(); toast("Added. Press space in After Effects to play it.");
+        }, function (e) { S.busy = false; foot(); fail(e); });
+    }
+
+    // ------------------------------------------------------------ pictures
+    function setPics(p) { S.pics = p; S.focus = null; if (S.rig && !needsPics()) { wantPics = true; } S.vals.pic = 1; push(["pic"].filter(function (k) { return S.key === "match"; })); send(); foot(); }
+    function importPics() { call("importPics").then(function (a) { if (a.length) { setPics(S.pics.concat(a)); } }, fail); }
+    function picBox() {
+        var match = S.key === "match";
+        var b = el("div", "pics", [el("p", "hint", S.pics.length ? (match && S.rig ? "Click a picture, then click its subject so it stays in place." : match ? "Add it to the timeline, then you can line up each picture." : S.pics.length + (S.pics.length === 1 ? " picture" : " pictures")) : needsPics() ? "This one needs your pictures." : "Use your own pictures, or keep the plain colours.")]);
+        if (S.pics.length) {
+            b.appendChild(el("div", "thumbs", S.pics.map(function (p, i) {
+                var t = el("button", "thumb" + (match && S.rig && S.focus && S.vals.pic === i + 1 ? " on" : ""), "", function () { if (match && S.rig) { aim(i + 1); } });
+                t.title = p.name; if (/\.(png|jpe?g|gif|webp|bmp)$/i.test(p.path)) { t.style.backgroundImage = 'url("' + fileUrl(p.path) + '")'; } else { t.textContent = p.name; } return t;
+            })));
+            if (match && S.rig && S.focus) { b.appendChild(aimBox()); }
+        }
+        b.appendChild(el("div", "btns", [el("button", "btn", "Import pictures", importPics),
+            el("button", "btn", "Use what I selected", function () { call("selectedPics").then(function (a) { if (a.length) { setPics(a); } else { toast("Select pictures in the timeline or Project panel first."); } }, fail); }),
+            S.pics.length ? el("button", "btn", "Remove", function () { setPics([]); }) : null]));
+        return b;
+    }
+    function aim(n) { call("focus", S.rig, n).then(function (f) { if (f.gone) { S.rig = null; foot(); settings(); return; } S.vals.pic = n; Object.assign(S.vals, f); S.focus = true; settings(); }, fail); }
+    function aimBox() {
+        var p = S.pics[S.vals.pic - 1], im = el("img"), dot = el("i"), a = el("div", "aim", [im, dot]), m = modOf("match"); im.src = fileUrl(p.path);
+        im.onerror = function () { a.style.display = "none"; };
+        dot.style.left = S.vals.px + "%"; dot.style.top = S.vals.py + "%";
+        a.onclick = function (e) { var r = a.getBoundingClientRect(); S.vals.px = Math.round((e.clientX - r.left) / r.width * 100); S.vals.py = Math.round((e.clientY - r.top) / r.height * 100); push(["px", "py"]); };
+        return el("div", "", [a].concat(m.params.filter(function (q) { return q.pic; }).map(row)));
+    }
+
+    // ------------------------------------------------------------ subtitles
+    function stamp(t) { var m = Math.floor(t / 60), s = (t % 60).toFixed(1); return m + ":" + (s < 10 ? "0" : "") + s; }
+    function secs(h, m, s) { return Number(h || 0) * 3600 + Number(m) * 60 + Number(s.replace(",", ".")); }
+    function parseSubs(raw) {
+        var lines = raw.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/), cues = [], cur = null, time = /(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:[.,]\d{1,3})?)\s*-->\s*(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:[.,]\d{1,3})?)/;
+        lines.forEach(function (ln, i) {
+            var m = time.exec(ln);
+            if (m) { cur = [secs(m[1], m[2], m[3]), secs(m[4], m[5], m[6]), ""]; cues.push(cur); return; }
+            if (!ln.trim()) { cur = null; return; }
+            // a bare number just above a time line is only the caption's number
+            if (/^\s*\d+\s*$/.test(ln) && lines[i + 1] && time.test(lines[i + 1])) { return; }
+            if (cur) { cur[2] += (cur[2] ? " " : "") + clean(ln); }
+        });
+        if (cues.length) { return { timed: true, cues: cues.filter(function (c) { return c[2].trim(); }).sort(function (a, b) { return a[0] - b[0]; }) }; }
+        // plain text: guess the timing from a normal speaking pace
+        var t = 0;
+        lines.forEach(function (ln) { var w = clean(ln).split(/\s+/).filter(Boolean); while (w.length) { var part = w.splice(0, 8), d = Math.max(0.6, part.length / 2.6); cues.push([Math.round(t * 100) / 100, Math.round((t + d) * 100) / 100, part.join(" ")]); t += d; } });
+        return { timed: false, cues: cues };
+    }
+    function clean(s) { return s.replace(/<[^>]*>|\{\\[^}]*\}/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/[\u200e\u200f\u202a-\u202e]/g, "").trim(); }
+    // older Arabic subtitle files are often saved in the Windows Arabic encoding
+    function decode(buf) {
+        var b = new Uint8Array(buf); if (b[0] === 255 && b[1] === 254) { return new TextDecoder("utf-16le").decode(buf); } if (b[0] === 254 && b[1] === 255) { return new TextDecoder("utf-16be").decode(buf); }
+        try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (e) { return new TextDecoder("windows-1256").decode(buf); }
+    }
+    function takeSubs(raw) {
+        var r = parseSubs(raw); if (!r.cues.length) { toast("I could not find any text in there.", true); return; }
+        S.vals.cues = r.cues; delete S.vals.at; push(["cues"]);
+        toast(r.timed ? r.cues.length + (r.cues.length === 1 ? " caption" : " captions") + " loaded." : "This text has no times, so I guessed them. Use an SRT file for exact timing.");
+    }
+    function openSubs() {
+        var f = el("input"); f.type = "file"; f.accept = ".srt,.vtt,.txt"; f.id = "subfile"; f.style.display = "none"; layer.textContent = ""; layer.appendChild(f);
+        f.onchange = function () { var file = f.files[0]; if (!file) { return; } var r = new FileReader(); r.onload = function () { layer.textContent = ""; takeSubs(decode(r.result)); }; r.onerror = function () { toast("Could not read that file.", true); }; r.readAsArrayBuffer(file); };
+        f.click();
+    }
+    function pasteSubs() {
+        var t = el("textarea"); t.rows = 8; t.dir = "auto"; t.placeholder = "Paste SRT text, or just write what is said"; t.setAttribute("aria-label", "Subtitle text");
+        popup([el("h2", "", "Write or paste"), el("p", "hint", "Without times, I will guess them from a normal speaking pace."), t, el("div", "btns end", [el("button", "btn", "Cancel", close), el("button", "btn", "Use this text", function () { if (t.value.trim()) { close(); takeSubs(t.value); } })])]); t.focus();
+    }
+    function subsBox() {
+        var c = S.vals.cues, b = el("div", "pics", [el("p", "hint", c.length ? c.length + (c.length === 1 ? " caption" : " captions") + ". Click one to preview it, or fix its words." : "Choose a subtitle file (SRT or VTT), or write the words yourself.")]);
+        if (c.length) {
+            b.appendChild(el("div", "cues", c.map(function (q) {
+                var i = el("input"); i.type = "text"; i.dir = "auto"; i.value = q[2]; i.setAttribute("aria-label", "Caption at " + stamp(q[0]));
+                i.onfocus = function () { Object.defineProperty(S.vals, "at", { value: q[0], enumerable: false, configurable: true, writable: true }); big.player.restart(); };
+                i.onkeydown = function (e) { if (e.key === "Enter") { i.blur(); } };
+                i.onchange = function () { q[2] = i.value.trim(); S.vals.cues = c.slice(); c = S.vals.cues; push(["cues"], true); };
+                return el("div", "cue", [el("span", "", stamp(q[0])), i]);
+            })));
+        }
+        b.appendChild(el("div", "btns", [el("button", "btn", c.length ? "Change file" : "Choose file", openSubs), el("button", "btn", "Write or paste", pasteSubs)]));
+        return b;
+    }
+
+    // ------------------------------------------------------------ pop-ups
+    function popup(kids) { layer.textContent = ""; var s = el("div", "shade", el("div", "box", kids), function (e) { if (e.target === s) { close(); } }); layer.appendChild(s); }
+    function close() { layer.textContent = ""; }
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") { close(); } });
+    function askComp() {
+        popup([el("h2", "", "What size is your video?"), el("p", "hint", "There is no comp open, so I will make one."), el("div", "sizes", [["Wide", 1920, 1080], ["Vertical", 1080, 1920], ["Square", 1080, 1080]].map(function (z) {
+            var i = el("i"); i.style.width = z[1] / 34 + "px"; i.style.height = z[2] / 34 + "px";
+            return el("button", "", [i, z[0]], function () { close(); call("newComp", z[0], z[1], z[2]).then(create, fail); });
+        }))]);
+    }
+    var PAL = ["#ffffff", "#c9ccd6", "#5a5e73", "#14141a", "#f0142b", "#2e5cff", "#1fc7a4", "#7bd63c", "#ffcc33", "#ff8a3d", "#ff5280", "#9a5cff"];
+    function hex(c) { return "#" + c.map(function (x) { return ("0" + Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16)).slice(-2); }).join(""); }
+    function unhex(h) { var m = /^#?([0-9a-f]{6})$/i.exec(h.trim()); if (!m) { return null; } var n = parseInt(m[1], 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+    function colour(now, done) {
+        var inp = el("input"); inp.type = "text"; inp.value = hex(now); inp.setAttribute("aria-label", "Colour code");
+        inp.onchange = function () { var c = unhex(inp.value); if (c) { close(); done(c); } else { toast("Use a code like #F0142B."); } };
+        popup([el("h2", "", "Pick a colour"), el("div", "pal", PAL.map(function (h) { var b = el("button", "", null, function () { close(); done(unhex(h)); }); b.style.background = h; b.setAttribute("aria-label", h); return b; })),
+            inp, el("div", "btns", [el("button", "btn", "More colours", function () { call("pickColor", now).then(function (c) { if (c) { close(); done(c); } }, fail); })])]);
+        layer.querySelector(".btns").style.marginTop = "10px";
+    }
+
+    // ------------------------------------------------------------ notice when one of our animations is selected
+    function sync() {
+        if (!window.__adobe_cep__ || S.busy) { return; }
+        call("status").then(function (d) { S.found = d.rig; S.frame = d.frame; sizeStage(); found(); }, fail);
+    }
+    document.documentElement.addEventListener("mouseenter", sync); window.addEventListener("focus", sync);
+    choose("text"); sync();
+})();
