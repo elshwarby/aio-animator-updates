@@ -428,6 +428,17 @@ var Preview = (function () {
     };
 
     // seconds before the preview starts again
+    // Rough picture of the user's own .ffx presets. After Effects plays the real file.
+    var FXLOOK = [
+        { u: 0, fy: -110 }, { u: 0, fy: 110 }, { u: 0, fx: -140 }, { u: 0, fo: 0, e: 5, d: 0.12, s: 0.9, o: 4 },
+        { u: 1, fy: -110 }, { u: 1, fy: 110 }, { u: 1, fx: -160 }, { u: 1 },
+        { u: 1, fy: -140, e: 3, c: 1 }, { u: 1, fy: 140, e: 3, c: 1 }, { u: 1, fx: -160, e: 3, c: 1 }, { u: 0, e: 5, d: 0.01, s: 1.5, c: 1 }, { u: 2, e: 5, d: 0.15, s: 0.4, o: 4 }
+    ];
+    DRAW.fxtext = function (c, v, t, L) {
+        var k = FXLOOK[v.preset] || FXLOOK[0];
+        DRAW.text(c, { text: v.text, font: v.font, size: v.size, color: v.color, align: v.align, unit: k.u, fx: k.fx || 0, fy: k.fy || 0, fs: 100, fr: 0, fo: k.fo === undefined ? 0 : k.fo, fb: 0, ft: 0, wh: 0, ws: 2, fcOn: !!k.c, fc: [0.94, 0.08, 0.17],
+            dur: k.d || 0.6, stagger: k.s || 0.8, ease: k.e === undefined ? 1 : k.e, order: k.o || 0, out: false }, t, L);
+    };
     function vlen(i) { return i < 3 ? 2.6 : i === 3 ? 4.9 : i === 4 ? 2.4 : i === 5 ? 2 : 1e6; }
     function length(key, v, pics) {
         if (key === "tool") { return vlen(v.i); }
@@ -443,7 +454,7 @@ var Preview = (function () {
         if (key === "marker" || key === "ticker") { return v.delay + v.dur + 1.3; }
         if (key === "echo") { return (v.dur + v.stagger) * (v.out ? 2 : 1) + 1.4; }
         if (key === "reveal") { return Math.max(1, pics.length) * (v.dur + v.lag * v.ncol + v.hold) + (v.out ? v.dur + v.lag * v.ncol : 0.4); }
-        return (v.dur + v.stagger) * (v.out ? 2 : 1) + (key === "text" ? 1.4 : key === "grid" ? 2 : 6);
+        return (v.dur + v.stagger) * (v.out ? 2 : 1) + (key === "text" || key === "fxtext" ? 1.4 : key === "grid" ? 2 : 6);
     }
     var items = [];
     function draw(it, now) {

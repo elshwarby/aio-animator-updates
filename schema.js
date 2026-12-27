@@ -83,6 +83,10 @@ var AIO_SCHEMA = (function () {
     }
     function pp(kind) { return pathStr(pathMake(kind)); }
 
+    // Your own After Effects animation presets (.ffx), shipped in the panel folder presets/text/
+    var FFX_FILES = ["Characters Down.ffx", "Characters Up.ffx", "Characters Right.ffx", "Characters Flicker.ffx", "Words Down.ffx", "Words Up.ffx", "Words Right.ffx", "Words Fade In.ffx", "Color Bounce Down.ffx", "Color Bouce Up.ffx", "Color Bounce Right.ffx", "Color Typewritter.ffx", "Text Flicker.ffx"];
+    var FFX_NAMES = ["Characters down", "Characters up", "Characters right", "Characters flicker", "Words down", "Words up", "Words right", "Words fade in", "Colour bounce down", "Colour bounce up", "Colour bounce right", "Colour typewriter", "Text flicker"];
+
     var MODULES = [
         { key: "text", name: "Text",
           params: [
@@ -108,6 +112,14 @@ var AIO_SCHEMA = (function () {
             ["Wide settle", { fx: 0, fy: 0, fs: 100, fr: 0, fo: 0, fb: 24, ft: 160, wh: 0, dur: 1.3, stagger: 0, ease: 1, unit: 2, order: 0 }],
             ["Wave", { fx: 0, fy: 60, fs: 100, fr: 0, fo: 0, fb: 0, ft: 0, wh: 25, ws: 3, dur: 0.6, stagger: 0.6, ease: 0, unit: 0, order: 0 }]
           ] },
+
+        { key: "fxtext", name: "Text presets", files: FFX_FILES,
+          params: [
+            T("text", "Text", 0, "Your text here", 3), T("font", "Font (PostScript)", 0, ""),
+            I("size", "Font size", 0, 10, 500, 140), KS("color", "Colour", 0, WHITE),
+            L("align", "Align", 0, ["Left", "Centre", "Right"], 1), L("preset", "Animation", 0, FFX_NAMES, 0)
+          ],
+          presets: (function () { var a = [], i; for (i = 0; i < FFX_NAMES.length; i++) { a.push([FFX_NAMES[i], { preset: i }]); } return a; })() },
 
         { key: "captions", name: "Captions", fromStart: true,
           params: [

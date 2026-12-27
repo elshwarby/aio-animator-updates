@@ -2,6 +2,7 @@
     var MODS = AIO_SCHEMA.MODULES, app = document.getElementById("app"), layer = document.getElementById("layer");
     var ICON = {
         captions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M14 15h3M7 11.500h2M12 11.500h5"/>',
+        fxtext: '<path d="M5 8V6h12v2M11 6v11M8.500 17h5M19 3v4M17 5h4"/>',
         text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
         match: '<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 17M8 15.5 20 7"/>', carousel: '<rect x="8" y="5" width="8" height="14" rx="1.5"/><path d="M4.5 8v8M19.500 8v8"/>',
         reveal: '<path d="M4 4h5v5H4zM9 9h5v5H9zM14 4h6v5h-6zM4 14h5v6H4zM14 14h6v6h-6z"/>', prox: '<circle cx="12" cy="12" r="4"/><circle cx="4.500" cy="12" r="1"/><circle cx="19.500" cy="12" r="1"/><circle cx="12" cy="4.500" r="1"/><circle cx="12" cy="19.500" r="1"/>',
@@ -440,5 +441,11 @@
         call("status").then(function (d) { S.found = d.rig; S.frame = d.frame; sizeStage(); found(); }, fail);
     }
     document.documentElement.addEventListener("mouseenter", sync); window.addEventListener("focus", sync);
+    // tell After Effects where the .ffx presets are (they ship inside the panel folder)
+    (function () {
+        if (!window.__adobe_cep__) { return; }
+        var p = decodeURI(window.__adobe_cep__.getSystemPath("extension")).replace(/^file:\/\//, ""); if (/^\/[A-Za-z]:/.test(p)) { p = p.slice(1); }
+        window.__adobe_cep__.evalScript("$.global.AIO_PRESET_DIR=" + lit(p.replace(/\\/g, "/") + "/presets/text"));
+    })();
     choose("text"); sync();
 })();

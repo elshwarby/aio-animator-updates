@@ -83,6 +83,10 @@ var AIO_SCHEMA = (function () {
     }
     function pp(kind) { return pathStr(pathMake(kind)); }
 
+    // Your own After Effects animation presets (.ffx), shipped in the panel folder presets/text/
+    var FFX_FILES = ["Characters Down.ffx", "Characters Up.ffx", "Characters Right.ffx", "Characters Flicker.ffx", "Words Down.ffx", "Words Up.ffx", "Words Right.ffx", "Words Fade In.ffx", "Color Bounce Down.ffx", "Color Bouce Up.ffx", "Color Bounce Right.ffx", "Color Typewritter.ffx", "Text Flicker.ffx"];
+    var FFX_NAMES = ["Characters down", "Characters up", "Characters right", "Characters flicker", "Words down", "Words up", "Words right", "Words fade in", "Colour bounce down", "Colour bounce up", "Colour bounce right", "Colour typewriter", "Text flicker"];
+
     var MODULES = [
         { key: "text", name: "Text",
           params: [
@@ -108,6 +112,14 @@ var AIO_SCHEMA = (function () {
             ["Wide settle", { fx: 0, fy: 0, fs: 100, fr: 0, fo: 0, fb: 24, ft: 160, wh: 0, dur: 1.3, stagger: 0, ease: 1, unit: 2, order: 0 }],
             ["Wave", { fx: 0, fy: 60, fs: 100, fr: 0, fo: 0, fb: 0, ft: 0, wh: 25, ws: 3, dur: 0.6, stagger: 0.6, ease: 0, unit: 0, order: 0 }]
           ] },
+
+        { key: "fxtext", name: "Text presets", files: FFX_FILES,
+          params: [
+            T("text", "Text", 0, "Your text here", 3), T("font", "Font (PostScript)", 0, ""),
+            I("size", "Font size", 0, 10, 500, 140), KS("color", "Colour", 0, WHITE),
+            L("align", "Align", 0, ["Left", "Centre", "Right"], 1), L("preset", "Animation", 0, FFX_NAMES, 0)
+          ],
+          presets: (function () { var a = [], i; for (i = 0; i < FFX_NAMES.length; i++) { a.push([FFX_NAMES[i], { preset: i }]); } return a; })() },
 
         { key: "captions", name: "Captions", fromStart: true,
           params: [
@@ -724,6 +736,22 @@ var AIO_SCHEMA = (function () {
         var ws = wv.property("ADBE Text Selectors").addProperty("ADBE Text Expressible Selector");
         ws.property("ADBE Text Range Type2").setValue([1, 3, 4][v.unit]);
         setExp(ws.property("ADBE Text Expressible Amount"), h + "var A=Math.sin(t*" + x("ws") + "*2-textIndex*0.6)*100;\n[A,A,A];");
+    }
+
+    // ---------------------------------------------------------------- text presets (.ffx files from the panel folder)
+    function buildFxText(ctx) {
+        var v = ctx.v, str = String(v.text).replace(/\r\n|\n/g, "\r");
+        if (!/\S/.test(str)) { throw say("Type some text first."); }
+        var dir = $.global.AIO_PRESET_DIR;
+        if (!dir) { throw say("The panel did not tell After Effects where the presets are. Restart After Effects."); }
+        var file = new File(dir + "/" + ctx.m.files[v.preset]);
+        if (!file.exists) { throw say("Preset file not found: " + ctx.m.files[v.preset]); }
+        var l = addText(ctx, str, { size: v.size, color: v.color, align: v.align, font: v.font, doc: v.font ? null : ctx.oldDoc });
+        var r = l.sourceRectAtTime(0, false);
+        ctx.add(l, "Text");
+        tf(l, "Anchor Point").setValue([r.left + r.width / 2, r.top + r.height / 2, 0]);
+        ctx.comp.time = ctx.ctrl.inPoint; // a preset's keyframes start at the current time
+        try { l.applyPreset(file); } catch (e) { throw say("After Effects could not apply " + ctx.m.files[v.preset] + "."); }
     }
 
     // ---------------------------------------------------------------- captions
@@ -1568,7 +1596,7 @@ var AIO_SCHEMA = (function () {
         }
         var time = comp.time;
         // check first: a rebuild clears the old layers, so it must not start if it cannot finish
-        var needsText = ((m.key === "text" || m.key === "echo" || m.key === "marker" || m.key === "glow" || m.key === "boxrev") && !/\S/.test(vals.text)) || (m.key === "text" && !vals.text) || (m.key === "match" && vals.mode === 0 && !vals.word) || (m.key === "prox" && (vals.el === 2 || vals.el === 3) && !/\S/.test(vals.text));
+        var needsText = ((m.key === "text" || m.key === "fxtext" || m.key === "echo" || m.key === "marker" || m.key === "glow" || m.key === "boxrev") && !/\S/.test(vals.text)) || (m.key === "text" && !vals.text) || (m.key === "match" && vals.mode === 0 && !vals.word) || (m.key === "prox" && (vals.el === 2 || vals.el === 3) && !/\S/.test(vals.text));
         if (m.key === "captions" && !AIO_SCHEMA.captionChunks(vals.cues, 1, false).length) { throw say("Choose a subtitle file first."); }
         if (needsText) { throw say("Type some text first."); }
         if ((m.key === "match" && vals.mode === 1) || (m.key === "prox" && vals.el === 4)) {
@@ -1660,7 +1688,7 @@ var AIO_SCHEMA = (function () {
     ];
 
     // ---------------------------------------------------------------- bridge to the panel page
-    var BUILD = { text: buildText, captions: buildCaptions, grid: buildGrid, match: buildMatch, carousel: buildCarousel, reveal: buildReveal, prox: buildProx, three: build3D, trans: buildTrans, echo: buildEcho, marker: buildMarker, ticker: buildTicker, glow: buildGlow, boxrev: buildBoxRev, wipe: buildWipe, whip: buildWhip, boxlay: buildBoxLay };
+    var BUILD = { text: buildText, fxtext: buildFxText, captions: buildCaptions, grid: buildGrid, match: buildMatch, carousel: buildCarousel, reveal: buildReveal, prox: buildProx, three: build3D, trans: buildTrans, echo: buildEcho, marker: buildMarker, ticker: buildTicker, glow: buildGlow, boxrev: buildBoxRev, wipe: buildWipe, whip: buildWhip, boxlay: buildBoxLay };
 
     function json(v) {
         if (v === null || v === undefined) { return "null"; }
