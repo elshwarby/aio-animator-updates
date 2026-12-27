@@ -478,10 +478,11 @@ var Preview = (function () {
         var blinkOff = v.blink && !typing && Math.floor(t * 2) % 2 === 1, hidden = v.hide && t >= v.delay && !typing;
         if (blinkOff || hidden) { return; }
         var cs = v.curs / 100, ch = size * 0.95 * cs, cw = v.cur === 0 ? Math.max(2, size * 0.06 * cs) : size * 0.55 * cs;
-        if (v.cur === 3) {
-            var im = pics && pics[0]; ch = size * cs; var iw = im && im.width ? ch * im.width / im.height : ch;
-            if (im && im.width) { c.drawImage(im, cx, cy - ch / 2, iw, ch); } else { c.fillStyle = css(v.curc); c.beginPath(); c.arc(cx + ch / 2, cy, ch / 2, 0, 7); c.fill(); }
-            return;
+        if (v.cur >= 3) {
+            var im = pics && pics[0]; ch = size * cs; var iw = im && im.width ? ch * im.width / im.height : ch, sq = v.cur === 4 ? Math.max(0.08, Math.abs(Math.cos((v.cry + t * v.cspin) * RAD))) : 1;
+            c.save(); c.translate(cx, cy); c.scale(sq, 1); cx = 0; cy = 0;
+            if (im && im.width) { c.drawImage(im, cx, cy - ch / 2, iw, ch); } else { c.fillStyle = css(v.curc); c.beginPath(); if (v.cur === 4) { c.rect(cx + ch * 0.1, cy - ch / 2, ch * 0.8, ch); } else { c.arc(cx + ch / 2, cy, ch / 2, 0, 7); } c.fill(); }
+            c.restore(); return;
         }
         c.fillStyle = css(v.curc);
         if (v.cur === 2) { ch = Math.max(3, size * 0.07 * cs); c.fillRect(cx, cy + size * 0.38 - ch / 2 + size * 0.0, cw, ch); } else { c.fillRect(cx, cy - ch / 2 - size * 0.0 + size * 0.0, cw, ch); }
