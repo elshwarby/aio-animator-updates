@@ -108,11 +108,29 @@
         render();
     }
 
+    // ------------------------------------------------------------ your own order and names (kept on this computer)
+    function lsGet(k, d) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch (e) { return d; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function nm(k) { var n = lsGet("aio_names", {})[k]; return n || (k === "tools" ? "Tools" : UI[k].name); }
+    function pn(k, i, orig) { var n = lsGet("aio_names", {})[k + "|" + i]; return n || orig; }
+    function setName(key, val) { var o = lsGet("aio_names", {}); if (val) { o[key] = val; } else { delete o[key]; } lsSet("aio_names", o); }
+    function railKeys() {
+        var all = Object.keys(UI), saved = lsGet("aio_order", []).filter(function (k) { return UI[k]; });
+        return saved.concat(all.filter(function (k) { return saved.indexOf(k) < 0; }));
+    }
+    function renameBox(title, current, key) {
+        var inp = el("input"); inp.type = "text"; inp.value = current; inp.setAttribute("aria-label", title);
+        function save(v) { setName(key, v.replace(/^\s+|\s+$/g, "").slice(0, 40)); close(); render(); }
+        inp.onkeydown = function (e) { if (e.key === "Enter") { save(inp.value); } };
+        popup([el("h2", "", title), inp, el("div", "btns", [el("button", "btn", "Save", function () { save(inp.value); }), el("button", "btn", "Original name", function () { save(""); })])]);
+        layer.querySelector(".btns").style.marginTop = "10px"; inp.focus(); inp.select();
+    }
+
     // ------------------------------------------------------------ check for updates
     function updates() {
         var U = window.AIOUpdate, msg = el("p", "hint", "Checking..."), btns = el("div", "btns", []);
         popup([el("h2", "", "Updates"), msg, btns]);
-        function done(label) { btns.textContent = ""; btns.appendChild(el("button", "btn", label || "Close", close)); }
+        function done(label) { btns.textContent = ""; btns.appendChild(el("button", "btn", label || "Close", close)); btns.appendChild(el("button", "btn", "Reset order and names", function () { lsSet("aio_order", []); lsSet("aio_names", {}); close(); render(); })); }
         if (!U) { msg.textContent = "Updates are switched off in this build."; done(); return; }
         U.check().then(function (r) {
             if (!r.newer) { msg.textContent = "You have the latest version (" + (r.current || "installed") + ")."; done(); return; }
@@ -129,9 +147,22 @@
     var big;
     function render() {
         app.textContent = "";
-        app.appendChild(el("nav", "rail", Object.keys(UI).concat("tools").map(function (k) {
-            var b = el("button", S.key === k ? "on" : "", [icon(k), el("span", "", k === "tools" ? "Tools" : UI[k].name)], function () { if (S.key !== k) { choose(k); } });
-            b.setAttribute("aria-pressed", S.key === k); return b;
+        app.appendChild(el("nav", "rail", railKeys().concat("tools").map(function (k) {
+            var b = el("button", S.key === k ? "on" : "", [icon(k), el("span", "", nm(k))], function () { if (S.key !== k) { choose(k); } });
+            b.setAttribute("aria-pressed", S.key === k); b.setAttribute("title", k === "tools" ? "" : "Drag to move. Double-click to rename.");
+            if (k !== "tools") {
+                b.draggable = true;
+                b.ondragstart = function (e) { e.dataTransfer.setData("text/plain", k); e.dataTransfer.effectAllowed = "move"; b.classList.add("drag"); };
+                b.ondragend = function () { b.classList.remove("drag"); };
+                b.ondragover = function (e) { e.preventDefault(); b.classList.add("over"); };
+                b.ondragleave = function () { b.classList.remove("over"); };
+                b.ondrop = function (e) {
+                    e.preventDefault(); var from = e.dataTransfer.getData("text/plain"); if (!from || from === k) { return; }
+                    var a = railKeys().filter(function (q) { return q !== from; }); a.splice(a.indexOf(k), 0, from); lsSet("aio_order", a); render();
+                };
+                b.ondblclick = function () { renameBox("Name of this tool", nm(k), k); };
+            }
+            return b;
         }).concat(el("button", "", [icon("update"), el("span", "", "Updates")], updates))));
         var tools = S.key === "tools", m = tools ? null : modOf(S.key), rows = tools ? TOOLS : m.presets;
         var list = el("div", "items", rows.map(function (p, i) {
@@ -146,9 +177,11 @@
             if (S.key === "ticker") { v.size = Math.min(v.size, 340); if (v.mode === 1) { v.slide = 0; } v.label = ""; }
             if (S.key === "captions") { v.cues = [[0, 1.5, "Say it loud"]]; v.max = Math.min(3, v.max); v.size = v.max === 1 ? 460 : 290; v.sw *= 2.2; v.y = 50; v.width = 100; v.rad = 40; }
             var zoom = S.key === "three" ? 1.7 : S.key === "carousel" ? (v.layout >= 6 ? 0.9 : 1.2) : 1;
-            return el("button", i === S.preset ? "on" : "", [canvas(function () { return { key: tools ? "tool" : m.key, vals: v, pics: [], zoom: zoom }; }, true), el("span", "", p[0])], function () {
+            var pb = el("button", i === S.preset ? "on" : "", [canvas(function () { return { key: tools ? "tool" : m.key, vals: v, pics: [], zoom: zoom }; }, true), el("span", "", pn(S.key, i, p[0]))], function () {
                 S.preset = i; if (tools) { render(); } else { setMany(copy(p[1])); }
             });
+            pb.setAttribute("title", "Double-click to rename"); pb.ondblclick = function () { renameBox("Name of this style", pn(S.key, i, p[0]), S.key + "|" + i); };
+            return pb;
         }));
         if (S.key === "fxtext") {
             // the presets live in one folder; click to fold it, pencil to give it your own name
@@ -167,14 +200,14 @@
             list.textContent = ""; list.appendChild(head);
             var grid = el("div", "fgrid", kids); if (!open) { grid.style.display = "none"; } list.appendChild(grid);
         }
-        app.appendChild(el("section", "list", [el("h2", "", tools ? "Tools" : UI[S.key].name), list]));
+        app.appendChild(el("section", "list", [el("h2", "", nm(S.key)), list]));
 
         var set = el("section", "set"); set.id = "set";
         big = canvas(function () { var fr = !tools && S.key === "carousel" && S.vals.layout === 8, pa = !tools && S.key === "carousel" && S.vals.layout === 9; return tools ? { key: "tool", vals: { i: S.preset }, pics: [] } : { key: S.key, vals: fr ? Object.assign({}, S.vals, { sel: S.sel }) : pa ? Object.assign({}, S.vals, { showPath: true, psel: S.psel }) : S.vals, pics: images(), frame: S.frame, still: fr && performance.now() < S.editUntil }; });
         sizeStage(); dragging();
         app.appendChild(el("main", "detail", [
             el("div", "slot"),
-            el("header", "bar", [el("h1", "", S.preset >= 0 ? rows[S.preset][0] : UI[S.key].name), el("button", "icon", "Replay", function () { big.player.restart(); }),
+            el("header", "bar", [el("h1", "", S.preset >= 0 ? pn(S.key, S.preset, rows[S.preset][0]) : nm(S.key)), el("button", "icon", "Replay", function () { big.player.restart(); }),
                 tools ? null : el("button", "icon", "Reset", function () { var v = presetVals(m, Math.max(0, S.preset)), keep = S.vals; ["pic", "px", "py", "pz", "pr", "cues"].forEach(function (k) { if (k in v) { v[k] = keep[k]; } }); setMany(v); })]),
             el("div", "body", [el("div", "stage", big), set]),
             el("footer", "foot")
@@ -189,7 +222,7 @@
     // offer to edit an animation of ours that is selected in the timeline
     function found() {
         var s = document.querySelector(".slot"); if (!s) { return; } s.textContent = "";
-        if (S.found && S.found.id !== S.rig) { s.appendChild(el("div", "found", [el("p", "", "You selected a " + UI[S.found.key].name + " animation."), el("button", "btn", "Edit it", openFound)])); }
+        if (S.found && S.found.id !== S.rig) { s.appendChild(el("div", "found", [el("p", "", "You selected a " + nm(S.found.key) + " animation."), el("button", "btn", "Edit it", openFound)])); }
     }
     function needsPics() { return !S.pics.length && ((S.key === "match" && S.vals.mode === 1) || (S.key === "prox" && S.vals.el === 4)); }
     function needsCues() { return S.key === "captions" && !S.vals.cues.length; }
