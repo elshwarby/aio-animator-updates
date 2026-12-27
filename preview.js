@@ -149,7 +149,13 @@ var Preview = (function () {
                     L9.push({ o: T9([g9.p[0], g9.p[1], 0]), u: T9(rot([v.cw / 2 * s9, 0, 0], 0, 0, rz9)), w: T9(rot([0, v.ch / 2 * s9, 0], 0, 0, rz9)), i: i, a: cl(P9 * 3, 0, 1) * (cl9 ? 1 : Math.min(1, Math.min(u9, 1 - u9) * 14)) });
                 }
                 L9.forEach(function (k) { plane(c, k.o, k.u, k.w, v.cw, v.ch, v.rad, cardFill(v, pics, k.i), k.a); });
-                if (v.showPath) { pts.forEach(function (q, j) { c.beginPath(); c.arc(q[0], q[1], j === v.psel ? 30 : 22, 0, Math.PI * 2); c.fillStyle = j === v.psel ? "#ff5a1f" : "#fff"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#ff5a1f"; c.stroke(); }); c.font = "700 34px sans-serif"; c.textAlign = "center"; c.fillStyle = "#fff"; pts.forEach(function (q, j) { var tx = j === 0 ? "START" : j === K - 1 && !cl9 ? "END" : (K % 2 && j === (K - 1) / 2 ? "MIDDLE" : ""); if (tx) { c.fillText(tx, q[0], q[1] - 42); } }); }
+                if (v.showPath) {
+                    // dots only at the start, the middle and the very end of the path
+                    var mid9 = Math.round((K - 1) / 2), vis9 = [0, mid9, K - 1].filter(function (z, y, r) { return r.indexOf(z) === y; });
+                    vis9.forEach(function (j) { var q = pts[j]; c.beginPath(); c.arc(q[0], q[1], j === v.psel ? 30 : 22, 0, Math.PI * 2); c.fillStyle = j === v.psel ? "#ff5a1f" : "#fff"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#ff5a1f"; c.stroke(); });
+                    c.font = "700 34px sans-serif"; c.textAlign = "center"; c.fillStyle = "#fff";
+                    vis9.forEach(function (j) { var q = pts[j], tx = j === 0 ? "START" : j === K - 1 ? "END" : "MIDDLE"; c.fillText(tx, q[0], q[1] - 42); });
+                }
                 return;
             }
             if (lay === 8) {
@@ -518,6 +524,18 @@ var Preview = (function () {
         return (v.dur + v.stagger) * (v.out ? 2 : 1) + (key === "text" || key === "fxtext" ? 1.4 : key === "grid" ? 2 : 6);
     }
     var items = [];
+    var fin = null;
+    // glow and colour overlay, same idea as the effects added in After Effects
+    function finish(c, cv, v, pw, ph) {
+        var k = pw / 1920;
+        if (v.ftint) { c.save(); c.globalCompositeOperation = "multiply"; c.globalAlpha = cl(v.fta / 100, 0, 1); c.fillStyle = css(v.ftc); c.fillRect(0, 0, pw, ph); c.restore(); }
+        if (v.fgon && v.fgs > 0) {
+            fin = fin || document.createElement("canvas"); fin.width = pw; fin.height = ph; var t2 = fin.getContext("2d");
+            t2.drawImage(cv, 0, 0);
+            if (v.fgu) { t2.globalCompositeOperation = "multiply"; t2.fillStyle = css(v.fgc); t2.fillRect(0, 0, pw, ph); }
+            c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = cl(v.fgs / 100 * 0.9, 0, 1); c.filter = "blur(" + Math.max(1, v.fgr * 0.3 * k).toFixed(1) + "px)"; c.drawImage(fin, 0, 0); c.restore();
+        }
+    }
     function draw(it, now) {
         var cv = it.canvas, w = cv.clientWidth; if (!w) { return; }
         var dpr = Math.min(2, window.devicePixelRatio || 1), pw = Math.round(w * dpr), d = it.get(), fr = d.frame || [1920, 1080], ph = Math.round(pw * fr[1] / fr[0]);
@@ -527,6 +545,7 @@ var Preview = (function () {
         c.pxk = pw / fr[0]; c.fw = fr[0]; c.fh = fr[1]; c.save(); c.translate(pw / 2, ph / 2); c.scale(c.pxk, c.pxk);
         if (d.zoom) { c.scale(d.zoom, d.zoom); }
         DRAW[d.key](c, d.vals, t, L, d.pics, it.small); c.restore();
+        if (d.vals && (d.vals.fgon || d.vals.ftint)) { finish(c, cv, d.vals, pw, ph); }
     }
     var last = 0;
     function loop(now) {

@@ -41,6 +41,12 @@
         whip: { name: "Whip", main: ["blur", "angle", "zoom", "dur"], when: {} },
         boxlay: { name: "Glow box (layers)", main: ["bc", "style", "glow", "boxt", "stagger"], when: {} }
     };
+    Object.keys(UI).forEach(function (k) {
+        var w = UI[k].when;
+        ["fgc", "fgu", "fgs", "fgr"].forEach(function (id) { w[id] = function (v) { return v.fgon; }; });
+        ["ftc", "fta"].forEach(function (id) { w[id] = function (v) { return v.ftint; }; });
+        w.fgc = function (v) { return v.fgon && v.fgu; };
+    });
     var isText = function (v) { return v.el === 2 || v.el === 3; }; UI.prox.when.text = isText; UI.prox.when.font = isText;
     ["word", "size", "fonts", "paper", "ink", "hi", "vary", "blur"].forEach(function (k) { UI.match.when[k] = function (v) { return v.mode === 0; }; });
     UI.prox.when.cf = UI.prox.when.cn = function (v) { return v.el !== 4; };
@@ -416,7 +422,7 @@
         function spot(e) { var r = big.getBoundingClientRect(), f = S.frame || [1920, 1080]; return [(e.clientX - r.left) / r.width * f[0] - f[0] / 2, (e.clientY - r.top) / r.height * f[1] - f[1] / 2]; }
         function free() { return S.key === "carousel" && S.vals && S.vals.layout === 8; }
         function onPath() { return S.key === "carousel" && S.vals && S.vals.layout === 9; }
-        function near(p) { var a = pathView(), best = -1, bd = 90 * 90; a.forEach(function (q, i) { var d = (q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]); if (d < bd) { bd = d; best = i; } }); return best; }
+        function near(p) { var a = pathView(), best = -1, bd = 90 * 90, mid = Math.round((a.length - 1) / 2), vis = [0, mid, a.length - 1]; a.forEach(function (q, i) { if (vis.indexOf(i) < 0) { return; } var d = (q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]); if (d < bd) { bd = d; best = i; } }); return best; }
         function hit(p) {
             var v = S.vals, a = cards(), idx = a.map(function (c, i) { return i; }).sort(function (q, w) { return a[q][4] - a[w][4]; }); // front first
             for (var k = 0; k < idx.length; k++) {
@@ -463,7 +469,7 @@
         u.main.forEach(function (id) { var p = m.params.filter(function (q) { return q.id === id; })[0]; if (shown(p)) { box.appendChild(row(p)); } });
         box.appendChild(el("button", "more" + (S.more ? " open" : ""), [icon("open"), "More settings"], function () { S.more = !S.more; settings(); }));
         if (S.more) {
-            ["Look", "Movement", "Timing"].forEach(function (h, s) {
+            ["Look", "Movement", "Timing", "Glow & colour"].forEach(function (h, s) {
                 var r = m.params.filter(function (p) { return p.sec === s && u.main.indexOf(p.id) < 0 && shown(p); });
                 if (r.length) { box.appendChild(el("h2", "", h)); r.forEach(function (p) { box.appendChild(row(p)); }); }
             });

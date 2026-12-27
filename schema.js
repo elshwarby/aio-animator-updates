@@ -2,7 +2,7 @@
 var AIO_SCHEMA = (function () {
     var EASES = ["Smooth", "Strong", "Overshoot", "Bounce", "Elastic", "Linear"];
     var ORDERS = ["First to last", "Last to first", "Centre out", "Edges in", "Random", "Diagonal", "By column", "By row"];
-    var SECTIONS = ["Look", "Motion", "Timing"];
+    var SECTIONS = ["Look", "Motion", "Timing", "Glow & colour"];
 
     // ---------------------------------------------------------------- settings
     // live = stored as an effect on the controller (instant, can be keyframed).
@@ -469,6 +469,16 @@ var AIO_SCHEMA = (function () {
         return { pos: pos, lines: lines.length, width: widest };
     }
 
+    // every tool also gets a glow and a colour overlay (added to the layers it makes)
+    (function () {
+        for (var q = 0; q < MODULES.length; q++) {
+            if (MODULES[q].key === "whip" || MODULES[q].key === "boxlay") { continue; }
+            MODULES[q].params.push(
+                { id: "fgon", label: "Extra glow", sec: 3, type: "bool", def: false, live: false }, K("fgc", "Extra glow colour", 3, [1, 0.8, 0.3]), B("fgu", "Use the extra glow colour", 3, false),
+                N("fgs", "Extra glow strength", 3, 0, 300, 100), N("fgr", "Extra glow size", 3, 0, 300, 60),
+                { id: "ftint", label: "Colour overlay", sec: 3, type: "bool", def: false, live: false }, K("ftc", "Overlay colour", 3, RED), N("fta", "Overlay amount %", 3, 0, 100, 100));
+        }
+    })();
     (function () { for (var q = 0; q < MODULES.length; q++) { for (var r = 0; r < MODULES[q].params.length; r++) { if (MODULES[q].params[r].id === "ease" && MODULES[q].params[r].type === "list") { MODULES[q].params[r].live = true; } } } })();
     return { pathGroup: pathGroup, pathMake: pathMake, pathStr: pathStr, pathParse: pathParse, PATHS: PATHS, arrange: arrange, placeStr: placeStr, placeParse: placeParse, ARRANGE: ARRANGE, captionChunks: captionChunks, captionLayout: captionLayout, MODULES: MODULES, EASES: EASES, ORDERS: ORDERS };
 })();

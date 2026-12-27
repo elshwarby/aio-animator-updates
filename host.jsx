@@ -2,7 +2,7 @@
 var AIO_SCHEMA = (function () {
     var EASES = ["Smooth", "Strong", "Overshoot", "Bounce", "Elastic", "Linear"];
     var ORDERS = ["First to last", "Last to first", "Centre out", "Edges in", "Random", "Diagonal", "By column", "By row"];
-    var SECTIONS = ["Look", "Motion", "Timing"];
+    var SECTIONS = ["Look", "Motion", "Timing", "Glow & colour"];
 
     // ---------------------------------------------------------------- settings
     // live = stored as an effect on the controller (instant, can be keyframed).
@@ -469,6 +469,16 @@ var AIO_SCHEMA = (function () {
         return { pos: pos, lines: lines.length, width: widest };
     }
 
+    // every tool also gets a glow and a colour overlay (added to the layers it makes)
+    (function () {
+        for (var q = 0; q < MODULES.length; q++) {
+            if (MODULES[q].key === "whip" || MODULES[q].key === "boxlay") { continue; }
+            MODULES[q].params.push(
+                { id: "fgon", label: "Extra glow", sec: 3, type: "bool", def: false, live: false }, K("fgc", "Extra glow colour", 3, [1, 0.8, 0.3]), B("fgu", "Use the extra glow colour", 3, false),
+                N("fgs", "Extra glow strength", 3, 0, 300, 100), N("fgr", "Extra glow size", 3, 0, 300, 60),
+                { id: "ftint", label: "Colour overlay", sec: 3, type: "bool", def: false, live: false }, K("ftc", "Overlay colour", 3, RED), N("fta", "Overlay amount %", 3, 0, 100, 100));
+        }
+    })();
     (function () { for (var q = 0; q < MODULES.length; q++) { for (var r = 0; r < MODULES[q].params.length; r++) { if (MODULES[q].params[r].id === "ease" && MODULES[q].params[r].type === "list") { MODULES[q].params[r].live = true; } } } })();
     return { pathGroup: pathGroup, pathMake: pathMake, pathStr: pathStr, pathParse: pathParse, PATHS: PATHS, arrange: arrange, placeStr: placeStr, placeParse: placeParse, ARRANGE: ARRANGE, captionChunks: captionChunks, captionLayout: captionLayout, MODULES: MODULES, EASES: EASES, ORDERS: ORDERS };
 })();
@@ -573,7 +583,7 @@ var AIO_SCHEMA = (function () {
 
     // ctx: everything a build function needs
     function makeCtx(comp, ctrl, m, vals, pics, id) {
-        var ctx = { comp: comp, ctrl: ctrl, m: m, v: vals, id: id, last: ctrl, cards: {}, srcs: [] };
+        var ctx = { comp: comp, ctrl: ctrl, m: m, v: vals, id: id, last: ctrl, cards: {}, srcs: [], members: [] };
         for (var i = 0; i < pics.length; i++) { var it = itemById(pics[i]); if (it) { ctx.srcs.push(it); } }
         // expression text for a setting: live ones read the controller, the rest are written in as numbers
         ctx.x = function (pid) {
@@ -583,6 +593,7 @@ var AIO_SCHEMA = (function () {
         ctx.head = 'var C=thisComp.layer("' + esc(ctrl.name) + '");\nvar t=time-C.inPoint;\n';
         ctx.add = function (layer, name, parent) {
             layer.name = name;
+            ctx.members.push(layer);
             layer.comment = MEMBER + id;
             layer.moveAfter(ctx.last);
             ctx.last = layer;
@@ -1709,6 +1720,34 @@ var AIO_SCHEMA = (function () {
     }
 
     // Creates a rig, or rebuilds the layers of an existing one. The controller (and its keyframes) is always kept.
+    // glow and colour overlay for every layer a tool made (the same controls in every tool)
+    function applyFinish(ctx) {
+        var v = ctx.v, x = ctx.x, i, j, L, e, pr, nm;
+        if (!v.fgon && !v.ftint) { return; }
+        for (i = 0; i < ctx.members.length; i++) {
+            L = ctx.members[i];
+            if (L.nullLayer) { continue; }
+            try {
+                if (v.ftint) {
+                    e = effect(L, "ADBE Tint", "Colour overlay");
+                    for (j = 1; j <= (e.numProperties || 0); j++) {
+                        pr = e.property(j); nm = pr.name;
+                        if (nm === "Map White To") { setExp(pr, ctx.head + x("ftc") + ";"); }
+                        else if (nm === "Amount to Tint") { setExp(pr, ctx.head + x("fta") + ";"); }
+                    }
+                }
+                if (v.fgon) {
+                    e = glowFx(L, null, ctx.head + x("fgr") + ";", ctx.head + x("fgs") + "/100*3;");
+                    for (j = 1; j <= (e.numProperties || 0); j++) {
+                        pr = e.property(j); nm = pr.name;
+                        if (nm === "Glow Colors") { setExp(pr, ctx.head + "(" + x("fgu") + ">0.5)?2:1;"); }
+                        else if (nm === "Color A" || nm === "Color B") { setExp(pr, ctx.head + x("fgc") + ";"); }
+                    }
+                }
+            } catch (ef) { warnings.push("Could not add the glow or colour to " + L.name + "."); break; }
+        }
+    }
+
     function buildRig(comp, mi, vals, pics, id) {
         var m = MODULES[mi], isNew = !id, ctrl = isNew ? null : findCtrl(comp, id), i, p, targets = null;
         if (m.key === "boxlay") {
@@ -1744,7 +1783,7 @@ var AIO_SCHEMA = (function () {
         var ctx = makeCtx(comp, ctrl, m, vals, pics, id);
         ctx.targets = targets;
         if (!isNew) { rememberOld(comp, id, ctx); clearRig(comp, id, {}); clearCards(id, {}); }
-        try { BUILD[m.key](ctx); }
+        try { BUILD[m.key](ctx); applyFinish(ctx); }
         catch (e) { if (isNew) { if (m.key === "boxlay") { clearBoxTargets(comp, id); } clearRig(comp, id, {}); clearCards(id, {}); ctrl.remove(); } throw e; }
         for (i = 1; i <= comp.numLayers; i++) { comp.layer(i).selected = false; }
         ctrl.selected = true;
