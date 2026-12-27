@@ -128,14 +128,19 @@ var AIO_SCHEMA = (function () {
             L("align", "Align", 0, ["Left", "Centre", "Right"], 1),
             L("cur", "Cursor", 0, ["Line", "Block", "Underscore", "Picture / comp"], 0), KS("curc", "Cursor colour", 0, RED), I("curs", "Cursor size %", 0, 10, 400, 100),
             N("cps", "Letters per second", 1, 1, 60, 14), N("curx", "Cursor X", 1, -300, 300, 0), N("cury", "Cursor Y", 1, -300, 300, 0),
-            B("blink", "Blink when waiting", 1, true), B("hide", "Hide cursor at the end", 1, false), N("delay", "Start delay (s)", 2, 0, 10, 0)
+            B("blink", "Blink when waiting", 1, true), B("hide", "Hide cursor at the end", 1, false), N("delay", "Start delay (s)", 2, 0, 10, 0),
+            { id: "gon", label: "Glow while typing", sec: 0, type: "bool", def: false, live: false }, K("gc", "Glow colour", 0, [0.2, 0.85, 1]),
+            N("gs", "Glow strength", 0, 0, 300, 100), N("gr", "Glow size", 0, 0, 300, 60),
+            N("gt", "Glow fades after (s)", 2, 0.05, 10, 0.6), B("gend", "Keep glowing until the end", 2, false)
           ],
           presets: [
             ["Line cursor", { cur: 0, cps: 14, curs: 100, blink: true, hide: false }],
             ["Block cursor", { cur: 1, cps: 12, curs: 100, blink: true, hide: false }],
             ["Underscore", { cur: 2, cps: 14, curs: 100, blink: true, hide: false }],
             ["Fast line", { cur: 0, cps: 32, curs: 100, blink: false, hide: true }],
-            ["Picture cursor", { cur: 3, cps: 10, curs: 120, blink: false, hide: false }]
+            ["Picture cursor", { cur: 3, cps: 10, curs: 120, blink: false, hide: false }],
+            ["Glow type", { cur: 0, cps: 14, curs: 100, blink: false, hide: false, gon: true, gc: [0.2, 0.85, 1], gs: 100, gr: 60, gt: 0.6, gend: false }],
+            ["Neon until the end", { cur: 1, cps: 10, curs: 100, blink: false, hide: true, gon: true, gc: [1, 0.2, 0.6], gs: 140, gr: 80, gt: 1.2, gend: true }]
           ] },
 
         { key: "captions", name: "Captions", fromStart: true,

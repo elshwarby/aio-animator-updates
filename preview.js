@@ -456,11 +456,19 @@ var Preview = (function () {
         var str = String(v.text || " "), lines = str.split(/\r?\n/), size = v.size, lh = size * 1.2, total = str.replace(/\r?\n/g, "\n").length;
         c.font = "600 " + size + "px " + (v.font ? '"' + v.font.split("-")[0] + '",' : "") + '"Segoe UI",system-ui,sans-serif';
         c.textBaseline = "middle"; c.textAlign = "left";
-        var top = -(lines.length - 1) * lh / 2, wide = 0, typed = t < v.delay ? 0 : Math.min(total, Math.floor((t - v.delay) * v.cps) + 1), left = typed, cx = 0, cy = top, typing = t >= v.delay && (t - v.delay) * v.cps < total;
+        var base = 0, top = -(lines.length - 1) * lh / 2, wide = 0, typed = t < v.delay ? 0 : Math.min(total, Math.floor((t - v.delay) * v.cps) + 1), left = typed, cx = 0, cy = top, typing = t >= v.delay && (t - v.delay) * v.cps < total;
         lines.forEach(function (ln) { wide = Math.max(wide, c.measureText(ln).width); });
         lines.forEach(function (ln, li) {
             var W = c.measureText(ln).width, x0 = v.align === 0 ? -wide / 2 : v.align === 2 ? wide / 2 - W : -W / 2, y = top + li * lh, n = Math.min(ln.length, left);
-            c.fillStyle = css(v.color); c.fillText(ln.substr(0, n), x0, y);
+            if (!v.gon) { c.fillStyle = css(v.color); c.fillText(ln.substr(0, n), x0, y); }
+            else {
+                for (var q = 0; q < n; q++) {
+                    var gx = x0 + c.measureText(ln.substr(0, q)).width, gi = base + q, Ti = gi / v.cps + v.delay, Te = (total - 1) / v.cps + v.delay, G = t < Ti ? 0 : cl(1 - (t - (v.gend ? Te : Ti)) / Math.max(v.gt, 0.01), 0, 1);
+                    c.fillStyle = css(v.color); c.fillText(ln[q], gx, y);
+                    if (G > 0 && v.gs > 0) { c.save(); c.shadowColor = css(v.gc, Math.min(1, G * v.gs / 100)); c.shadowBlur = Math.max(1, v.gr * 0.5) * (c.pxk || 1) * 1.5; c.fillStyle = css(v.gc, G); c.fillText(ln[q], gx, y); c.restore(); }
+                }
+            }
+            base += ln.length + 1;
             left -= ln.length + 1;
         });
         // cursor sits after the last typed letter
@@ -483,7 +491,7 @@ var Preview = (function () {
         if (key === "tool") { return vlen(v.i); }
         if (key === "captions") { var q = chunksOf(v); return q.length ? Math.max(1, Math.min(12, q[q.length - 1].e - (v.at === undefined ? q[0].s : v.at)) + 0.3) : 1; }
         if (key === "fxtext") { var fk = FXLOOK[v.preset] || FXLOOK[0]; return (fk.d || 0.6) + (fk.s || 0.8) + 1.6; }
-        if (key === "typer") { return v.delay + String(v.text).length / v.cps + 2; }
+        if (key === "typer") { return v.delay + String(v.text).length / v.cps + (v.gon ? v.gt : 0) + 2; }
         if (key === "match") { return 1e6; }
         if (key === "prox") { return 1e6; }
         if (key === "glow") { return v.delay + v.dur * (v.out ? 2 : 1) + 1.4; }

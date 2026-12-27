@@ -128,14 +128,19 @@ var AIO_SCHEMA = (function () {
             L("align", "Align", 0, ["Left", "Centre", "Right"], 1),
             L("cur", "Cursor", 0, ["Line", "Block", "Underscore", "Picture / comp"], 0), KS("curc", "Cursor colour", 0, RED), I("curs", "Cursor size %", 0, 10, 400, 100),
             N("cps", "Letters per second", 1, 1, 60, 14), N("curx", "Cursor X", 1, -300, 300, 0), N("cury", "Cursor Y", 1, -300, 300, 0),
-            B("blink", "Blink when waiting", 1, true), B("hide", "Hide cursor at the end", 1, false), N("delay", "Start delay (s)", 2, 0, 10, 0)
+            B("blink", "Blink when waiting", 1, true), B("hide", "Hide cursor at the end", 1, false), N("delay", "Start delay (s)", 2, 0, 10, 0),
+            { id: "gon", label: "Glow while typing", sec: 0, type: "bool", def: false, live: false }, K("gc", "Glow colour", 0, [0.2, 0.85, 1]),
+            N("gs", "Glow strength", 0, 0, 300, 100), N("gr", "Glow size", 0, 0, 300, 60),
+            N("gt", "Glow fades after (s)", 2, 0.05, 10, 0.6), B("gend", "Keep glowing until the end", 2, false)
           ],
           presets: [
             ["Line cursor", { cur: 0, cps: 14, curs: 100, blink: true, hide: false }],
             ["Block cursor", { cur: 1, cps: 12, curs: 100, blink: true, hide: false }],
             ["Underscore", { cur: 2, cps: 14, curs: 100, blink: true, hide: false }],
             ["Fast line", { cur: 0, cps: 32, curs: 100, blink: false, hide: true }],
-            ["Picture cursor", { cur: 3, cps: 10, curs: 120, blink: false, hide: false }]
+            ["Picture cursor", { cur: 3, cps: 10, curs: 120, blink: false, hide: false }],
+            ["Glow type", { cur: 0, cps: 14, curs: 100, blink: false, hide: false, gon: true, gc: [0.2, 0.85, 1], gs: 100, gr: 60, gt: 0.6, gend: false }],
+            ["Neon until the end", { cur: 1, cps: 10, curs: 100, blink: false, hide: true, gon: true, gc: [1, 0.2, 0.6], gs: 140, gr: 80, gt: 1.2, gend: true }]
           ] },
 
         { key: "captions", name: "Captions", fromStart: true,
@@ -801,6 +806,19 @@ var AIO_SCHEMA = (function () {
         sel.property("ADBE Text Range Type2").setValue(1);
         setExp(sel.property("ADBE Text Expressible Amount"), ctx.head + "var A=(t>=(textIndex-1)/Math.max(" + x("cps") + ",0.01)+" + x("delay") + ")?0:100;\n[A,A,A];");
 
+        if (v.gon) {
+            // a second copy of the text sits on top: every letter shows it in the glow colour, then it fades away
+            var gl = addText(ctx, str, { size: size, color: v.color, live: "gc", align: v.align, font: v.font, doc: v.font ? null : ctx.oldDoc });
+            ctx.add(gl, "Glow text"); gl.moveBefore(l);
+            tf(gl, "Anchor Point").setValue([ax, ay, 0]);
+            var ga = gl.property("ADBE Text Properties").property("ADBE Text Animators").addProperty("ADBE Text Animator"); ga.name = "Glow fade";
+            setExp(ga.property("ADBE Text Animator Properties").addProperty("ADBE Text Opacity"), "0;");
+            var gsel = ga.property("ADBE Text Selectors").addProperty("ADBE Text Expressible Selector");
+            gsel.property("ADBE Text Range Type2").setValue(1);
+            setExp(gsel.property("ADBE Text Expressible Amount"), ctx.head + "var cps=Math.max(" + x("cps") + ",0.01),d=" + x("delay") + ",Ti=(textIndex-1)/cps+d,Te=(textTotal-1)/cps+d;\n" +
+                "var e=" + x("gend") + ">0.5?Te:Ti,G=t<Ti?0:Math.max(0,Math.min(1,1-(t-e)/Math.max(" + x("gt") + ",0.01)));\nvar A=100-G*100;\n[A,A,A];");
+            try { glowFx(gl, 0, ctx.head + x("gr") + ";", ctx.head + x("gs") + "/100*3;"); } catch (eg) { warnings.push("Could not add the Glow effect."); }
+        }
         var cs = v.curs / 100, ch = size * 0.95 * cs, cw = v.cur === 0 ? Math.max(2, size * 0.06 * cs) : size * 0.55 * cs, cl;
         if (v.cur === 3) {
             var src = ctx.srcs[0]; cl = ctx.comp.layers.add(src); ctx.add(cl, "Cursor");
