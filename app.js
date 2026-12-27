@@ -3,6 +3,7 @@
     var ICON = {
         captions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M14 15h3M7 11.500h2M12 11.500h5"/>',
         fxtext: '<path d="M5 8V6h12v2M11 6v11M8.500 17h5M19 3v4M17 5h4"/>',
+        update: '<path d="M12 4v10M8 10l4 4 4-4M5 19h14"/>',
         text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
         match: '<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 17M8 15.5 20 7"/>', carousel: '<rect x="8" y="5" width="8" height="14" rx="1.5"/><path d="M4.5 8v8M19.500 8v8"/>',
         reveal: '<path d="M4 4h5v5H4zM9 9h5v5H9zM14 4h6v5h-6zM4 14h5v6H4zM14 14h6v6h-6z"/>', prox: '<circle cx="12" cy="12" r="4"/><circle cx="4.500" cy="12" r="1"/><circle cx="19.500" cy="12" r="1"/><circle cx="12" cy="4.500" r="1"/><circle cx="12" cy="19.500" r="1"/>',
@@ -102,17 +103,36 @@
         render();
     }
 
+    // ------------------------------------------------------------ check for updates
+    function updates() {
+        var U = window.AIOUpdate, msg = el("p", "hint", "Checking..."), btns = el("div", "btns", []);
+        popup([el("h2", "", "Updates"), msg, btns]);
+        function done(label) { btns.textContent = ""; btns.appendChild(el("button", "btn", label || "Close", close)); }
+        if (!U) { msg.textContent = "Updates are switched off in this build."; done(); return; }
+        U.check().then(function (r) {
+            if (!r.newer) { msg.textContent = "You have the latest version (" + (r.current || "installed") + ")."; done(); return; }
+            msg.textContent = "A new version is ready (" + r.latest + "). Your version: " + (r.current || "installed") + ".";
+            btns.textContent = "";
+            btns.appendChild(el("button", "btn", "Update now", function () {
+                msg.textContent = "Downloading..."; btns.textContent = "";
+                U.apply().then(function () { msg.textContent = "Updated. Reloading the panel..."; setTimeout(function () { location.reload(); }, 700); }, function (e) { msg.textContent = "Update failed: " + e.message; done(); });
+            }));
+            btns.appendChild(el("button", "btn", "Later", close));
+        }, function () { msg.textContent = "Could not reach the update site. Check the internet and try again."; done(); });
+    }
+
     var big;
     function render() {
         app.textContent = "";
         app.appendChild(el("nav", "rail", Object.keys(UI).concat("tools").map(function (k) {
             var b = el("button", S.key === k ? "on" : "", [icon(k), el("span", "", k === "tools" ? "Tools" : UI[k].name)], function () { if (S.key !== k) { choose(k); } });
             b.setAttribute("aria-pressed", S.key === k); return b;
-        })));
+        }).concat(el("button", "", [icon("update"), el("span", "", "Updates")], updates))));
         var tools = S.key === "tools", m = tools ? null : modOf(S.key), rows = tools ? TOOLS : m.presets;
         var list = el("div", "items", rows.map(function (p, i) {
             var v = tools ? { i: i } : presetVals(m, i);
             if (S.key === "text") { v.text = p[0] === "Words slide" ? "One two" : "Abcde"; v.size = 420; }
+            if (S.key === "fxtext") { v.text = /^(Words|Colour|Text)/.test(p[0]) ? "One two" : "Abcde"; v.size = 420; }
             if (S.key === "echo") { v.text = "No\nLimits"; v.size = 330; }
             if (S.key === "glow") { v.size = 260; v.bw = 900; v.bh = 560; }
             if (S.key === "boxrev") { v.text = "Word"; v.size = 330; }
